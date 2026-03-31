@@ -1,0 +1,81 @@
+ Build a tactical turn-based strategy game "Ascension: Battle of the Guardian" with the following strict logic:
+
+
+
+1. GRID & NAVIGATION
+
+* 15-Row Diamond Grid (3 Columns).
+
+* Water Gaps: Impassable tiles.
+
+* Bridge Rows: Columns (Left/Center/Right) are ONLY connected at Row 4 and Row 8.
+
+* Movement: Characters move tile-by-tile based on MP. Backwards movement is allowed.
+
+
+
+2. OBJECTIVES & WIN CONDITIONS
+
+* Team Toneri: Move one unit to the Dark Dust Tree (Row 15) OR eliminate all 3 Kolan units.
+
+* Team Kolan: Eliminate 2 members of Team Toneri OR destroy the Dark Dust Tree (Row 15).
+
+* Target: Dark Dust Tree: Neutral unit at Row 15. Stats: 10 HP, 0 DP. It can be attacked by Team Kolan.
+
+
+
+3. COMBAT: THE THEORY ATTACK
+
+* Formula: Damage = (Base AP + Applied Card Value + Tile Buff) - Distance - Target DP.
+
+* Distance Penalty: Subtract 1 damage for every tile of distance traveled (excluding the attacker's tile).
+
+* Reactive Defense: If a unit is attacked and has a card in their inventory, prompt the player: *"Discard card to add to DP for this hit?"*
+
+
+
+4. EARTH BARRIERS (DEFENSE MECHANIC)
+
+* Creation: A player can use a Defense Action with a card to place an Earth Barrier on their current tile. 
+
+* Effect: The tile becomes impassable (unlandable) for all units.
+
+* Destruction: Enemies can target a Barrier with an Attack Action. Barriers have 2 HP. Once HP hits 0, the tile is cleared.
+
+
+
+5. HAZARDS & BUFFS
+
+* Blue Tiles (Row 4/15): Greymon Tiles. Buff: +2 AP to attacks and Health cards restore 4 HP instead of 2.
+
+* Yellow Tiles (Row 8): Crushers. Step-on effect: Movement ends immediately and unit loses 2 HP.
+
+* Red Signs (Row 7, 8, 11): Ice Behemoths. Units ending a turn adjacent to these take 3 HP damage.
+
+
+
+6. TURN STRUCTURE
+
+* Step 1 (Grimoire): Draw 2 cards. Inventory Limit: 4 cards (discard oldest if full).
+
+* Step 2 (Card Phase): Select ONE character. Apply any number of cards (Atk, Def, Mov, Hp) from inventory to them.
+
+* Step 3 (Action Phase): Choose ONE character to perform one action:
+
+    * Move: Move up to MP (not available if a Move card was already used).
+
+    * Attack: Target enemy, teammate (to give defense), or Barrier/Tree.
+
+    * Defend: Skip action to place an Earth Barrier (requires card) or gain +2 DP for the round.
+
+
+
+7. UI REQUIREMENTS
+
+* Vertical 15-row board with clear color-coding (Blue, Yellow, Red).
+
+* Character HUD showing Health Bars [#####], current AP/DP/MP, and the 4-slot Inventory.
+ Final Checks
+
+* If the game generates and the characters move "through" water, remind the AI: *"The pathfinding must strictly follow the Diamond Grid; Row 3 Left cannot reach Row 3 Center because of the Water Gap."*
+ Ensure the AI treats Earth Barriers as "Destructible Objects" that depend on how may defense points to show d strenght (in game, make barrier thicker n stronger on amount of DEF point minus distance of tiles covered if d barrier was some distance away in the same way it treats the Tree.

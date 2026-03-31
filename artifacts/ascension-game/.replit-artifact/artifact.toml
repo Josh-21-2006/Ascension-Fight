@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Ascension: Battle of the Guardian"
+version = "1.0.0"
+id = "artifacts/ascension-game"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19595
+
+[services.development]
+run = "pnpm --filter @workspace/ascension-game run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ascension-game", "run", "build" ]
+publicDir = "artifacts/ascension-game/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19595"
+BASE_PATH = "/"

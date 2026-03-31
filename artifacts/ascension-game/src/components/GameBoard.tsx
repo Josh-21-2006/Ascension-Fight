@@ -7,26 +7,35 @@ interface GameBoardProps {
   onTileClick: (row: number, col: number) => void;
 }
 
-const TILE_W = 58;
-const TILE_H = 48;
-const GAP = 3;
-const COL_OFFSET = 14;
-const ROW_LABEL_W = 24;
+// Diamond tile dimensions
+const HW = 34;  // half-width of diamond
+const RH = 34;  // half-height of diamond (true square rotated 45°)
+const COL_STEP = 80; // center-to-center horizontal
+const ROW_STEP = 70; // center-to-center vertical
+const LEFT_MARGIN = 42; // space for row labels
+const TOP_MARGIN = 10;
 const ROWS = 15;
-const COLS = 3;
 
-function tileX(col: number): number {
-  return ROW_LABEL_W + col * (TILE_W + GAP);
+function cx(col: number): number {
+  return LEFT_MARGIN + col * COL_STEP + HW;
 }
 
-function tileY(row: number): number {
-  // row 15 at top (i=0), row 1 at bottom (i=14)
-  const i = ROWS - row;
-  return i * (TILE_H + GAP) + 8;
+function cy(row: number): number {
+  // row 15 at top, row 1 at bottom
+  return TOP_MARGIN + (ROWS - row) * ROW_STEP + RH;
 }
 
-const SVG_W = ROW_LABEL_W + COLS * (TILE_W + GAP) + 8;
-const SVG_H = ROWS * (TILE_H + GAP) + 30;
+function diamondPoints(centerX: number, centerY: number, hw: number, rh: number): string {
+  return [
+    `${centerX},${centerY - rh}`,
+    `${centerX + hw},${centerY}`,
+    `${centerX},${centerY + rh}`,
+    `${centerX - hw},${centerY}`,
+  ].join(" ");
+}
+
+const SVG_W = LEFT_MARGIN + 3 * COL_STEP + HW * 2;
+const SVG_H = TOP_MARGIN + ROWS * ROW_STEP + RH * 2 + 24;
 
 export function GameBoard({ state, onTileClick }: GameBoardProps) {
   const { characters, barriers, tree, highlightedTiles, attackTargets, barrierTargets } = state;
@@ -36,244 +45,267 @@ export function GameBoard({ state, onTileClick }: GameBoardProps) {
       style={{
         overflowY: "auto",
         overflowX: "hidden",
-        maxHeight: "calc(100vh - 200px)",
+        maxHeight: "calc(100vh - 190px)",
         width: SVG_W + 4,
+        background: "#000",
+        borderRadius: 8,
+        border: "1px solid #1a1a2e",
       }}
     >
       <svg width={SVG_W} height={SVG_H}>
-        {/* Water gap visualization — vertical bands between columns */}
-        {/* Water between col 0 and col 1 (except rows 4 and 8) */}
-        {/* Water between col 1 and col 2 (except rows 4 and 8) */}
-        {Array.from({ length: ROWS }, (_, i) => {
-          const row = ROWS - i;
-          const isBridge = row === 4 || row === 8;
-          const y = tileY(row);
+        <rect width={SVG_W} height={SVG_H} fill="#000" />
 
-          if (!isBridge) {
-            return (
-              <g key={row}>
-                {/* Water gap between col 0 and col 1 */}
-                <rect
-                  x={tileX(0) + TILE_W + 1}
-                  y={y}
-                  width={GAP}
-                  height={TILE_H}
-                  fill="#0a1628"
-                />
-                {/* Water gap between col 1 and col 2 */}
-                <rect
-                  x={tileX(1) + TILE_W + 1}
-                  y={y}
-                  width={GAP}
-                  height={TILE_H}
-                  fill="#0a1628"
-                />
-              </g>
-            );
-          }
-          return null;
+        {/* Water/gap connectors at bridge rows */}
+        {[4, 8].map(bridgeRow => {
+          const y = cy(bridgeRow);
+          return (
+            <g key={bridgeRow}>
+              {/* Left→Center bridge */}
+              <rect
+                x={cx(0) + HW - 2}
+                y={y - 4}
+                width={COL_STEP - HW * 2 + 4}
+                height={8}
+                fill="#1a4a7a"
+                opacity={0.85}
+              />
+              {/* Center→Right bridge */}
+              <rect
+                x={cx(1) + HW - 2}
+                y={y - 4}
+                width={COL_STEP - HW * 2 + 4}
+                height={8}
+                fill="#1a4a7a"
+                opacity={0.85}
+              />
+              {/* Bridge label */}
+              <text x={cx(0) + HW + (COL_STEP - HW * 2) / 2} y={y - 8} textAnchor="middle" fill="#3b82f6" fontSize="7" letterSpacing="1">
+                BRIDGE
+              </text>
+              <text x={cx(1) + HW + (COL_STEP - HW * 2) / 2} y={y - 8} textAnchor="middle" fill="#3b82f6" fontSize="7" letterSpacing="1">
+                BRIDGE
+              </text>
+            </g>
+          );
         })}
 
-        {/* Tiles */}
+        {/* Tiles from top (row 15) to bottom (row 1) */}
         {Array.from({ length: ROWS }, (_, i) => {
           const row = ROWS - i;
-          const y = tileY(row);
+          const rowCy = cy(row);
           const isBridgeRow = row === 4 || row === 8;
 
           return (
             <g key={row}>
               {/* Row label */}
               <text
-                x={ROW_LABEL_W - 4}
-                y={y + TILE_H / 2 + 4}
+                x={LEFT_MARGIN - 8}
+                y={rowCy + 4}
                 textAnchor="end"
-                fill="#555"
+                fill="#444"
                 fontSize="10"
+                fontFamily="monospace"
               >
                 {row}
               </text>
 
               {[0, 1, 2].map(col => {
-                const x = tileX(col);
+                const tileCx = cx(col);
+                const tileCy = rowCy;
                 const isHighlighted = highlightedTiles.some(t => t.row === row && t.col === col);
                 const isIceBehemoth = ICE_BEHEMOTH_TILES.some(t => t.row === row && t.col === col);
-                const isGreymon = (row === 4 || row === 15);
-                const isCrusher = row === 8;
+                const isGreymonTile = row === 4 || row === 15;
+                const isCrusherTile = row === 8;
                 const isTreeTile = row === 15 && col === 1;
 
                 const charOnTile = characters.find(c => c.isAlive && c.row === row && c.col === col);
                 const barrierOnTile = barriers.find(b => b.row === row && b.col === col);
+                const isTreePresent = isTreeTile && tree.hp > 0;
 
-                const isAttackTarget = (charOnTile && attackTargets.includes(charOnTile.id)) ||
-                  (isTreeTile && attackTargets.includes("tree"));
+                const isCharTarget = charOnTile && attackTargets.includes(charOnTile.id);
                 const isBarrierTarget = barrierOnTile && barrierTargets.includes(barrierOnTile.id);
-                const isTargetable = isAttackTarget || isBarrierTarget;
+                const isTreeTarget = isTreeTile && attackTargets.includes("tree");
+                const isTargetable = isCharTarget || isBarrierTarget || isTreeTarget;
 
-                // Tile fill color
-                let fill = "#141428";
-                if (isHighlighted) fill = "#14532d";
-                else if (isGreymon) fill = "#1e3a8a";
-                else if (isCrusher) fill = "#92400e";
-                else if (isIceBehemoth) fill = "#7f1d1d";
+                // Diamond fill color
+                let fill = "#0d0d1f";
+                if (isHighlighted) fill = "#052e16";
+                else if (isTreeTile) fill = "#12042a";
+                else if (isGreymonTile) fill = "#0c1f52";
+                else if (isCrusherTile) fill = "#2c1a00";
+                else if (isIceBehemoth) fill = "#2c0000";
 
                 // Stroke
                 let stroke = "#2a2a4a";
                 let strokeW = 1;
-                if (isTargetable) { stroke = "#ef4444"; strokeW = 2; }
-                else if (isHighlighted) { stroke = "#22c55e"; strokeW = 2; }
-                else if (isBridgeRow && (col === 0 || col === 2)) { stroke = "#1d4ed8"; strokeW = 1.5; }
-                else if (isGreymon) { stroke = "#1d4ed8"; strokeW = 1; }
-                else if (isCrusher) { stroke = "#d97706"; strokeW = 1; }
+                if (isTargetable) { stroke = "#ef4444"; strokeW = 2.5; }
+                else if (isHighlighted) { stroke = "#22c55e"; strokeW = 2.5; }
+                else if (isGreymonTile) { stroke = "#1d4ed8"; strokeW = 1.5; }
+                else if (isCrusherTile) { stroke = "#d97706"; strokeW = 1.5; }
+                else if (isIceBehemoth) { stroke = "#dc2626"; strokeW = 1.5; }
+                else { stroke = "#ffffff22"; strokeW = 1; }
 
-                const cx = x + TILE_W / 2;
-                const cy = y + TILE_H / 2;
+                const isClickable = isHighlighted || isTargetable || (charOnTile && charOnTile.team === state.currentTeam);
 
                 return (
                   <g key={col}>
-                    {/* Tile */}
-                    <rect
-                      x={x}
-                      y={y}
-                      width={TILE_W}
-                      height={TILE_H}
-                      rx={3}
+                    {/* Main diamond tile */}
+                    <polygon
+                      points={diamondPoints(tileCx, tileCy, HW, RH)}
                       fill={fill}
                       stroke={stroke}
                       strokeWidth={strokeW}
-                      style={{ cursor: (isHighlighted || isTargetable) ? "pointer" : "default" }}
+                      style={{ cursor: isClickable ? "pointer" : "default" }}
                       onClick={() => onTileClick(row, col)}
                     />
 
-                    {/* Bridge connector indicator */}
-                    {isBridgeRow && col < 2 && (
-                      <rect
-                        x={x + TILE_W}
-                        y={y + TILE_H / 2 - 3}
-                        width={GAP + 2}
-                        height={6}
-                        fill="#1d4ed8"
-                        opacity={0.8}
-                      />
+                    {/* Tile decorations */}
+                    {isGreymonTile && !isTreeTile && !charOnTile && !barrierOnTile && (
+                      <>
+                        <text x={tileCx} y={tileCy - 6} textAnchor="middle" fill="#3b82f6" fontSize="9" fontFamily="monospace">
+                          [G]
+                        </text>
+                        <text x={tileCx} y={tileCy + 8} textAnchor="middle" fill="#1e40af" fontSize="7">
+                          Greymon
+                        </text>
+                      </>
                     )}
 
-                    {/* Ice behemoth diamond */}
-                    {isIceBehemoth && (
+                    {isCrusherTile && !isIceBehemoth && !charOnTile && !barrierOnTile && (
                       <>
+                        <text x={tileCx} y={tileCy - 4} textAnchor="middle" fill="#f59e0b" fontSize="9" fontFamily="monospace">
+                          [W]
+                        </text>
+                        <text x={tileCx} y={tileCy + 8} textAnchor="middle" fill="#92400e" fontSize="7">
+                          Crusher
+                        </text>
+                      </>
+                    )}
+
+                    {isIceBehemoth && !charOnTile && !barrierOnTile && (
+                      <>
+                        {/* Inner red diamond */}
                         <polygon
-                          points={`${cx},${cy - 11} ${cx + 9},${cy} ${cx},${cy + 11} ${cx - 9},${cy}`}
+                          points={diamondPoints(tileCx, tileCy, HW * 0.5, RH * 0.5)}
                           fill="#dc2626"
                           opacity={0.7}
                         />
-                        <text x={cx} y={cy + 4} textAnchor="middle" fill="white" fontSize="7" fontWeight="bold">
+                        <text x={tileCx} y={tileCy + 4} textAnchor="middle" fill="#fff" fontSize="7" fontWeight="bold">
                           ICE
                         </text>
                       </>
                     )}
 
-                    {/* Tree tile */}
-                    {isTreeTile && tree.hp > 0 && !charOnTile && (
+                    {/* Valley of Bones overlay (rows 5-6) */}
+                    {(row === 5 || row === 6) && !charOnTile && !barrierOnTile && (
+                      <text x={tileCx} y={tileCy + 4} textAnchor="middle" fill="#2a1a00" fontSize="7">
+                        ☠
+                      </text>
+                    )}
+
+                    {/* Tree */}
+                    {isTreePresent && !charOnTile && (
                       <>
-                        <text x={cx} y={cy - 2} textAnchor="middle" fontSize="18">
+                        <text x={tileCx} y={tileCy - 4} textAnchor="middle" fontSize="18">
                           🌲
                         </text>
-                        <text x={cx} y={cy + 14} textAnchor="middle" fill="#a78bfa" fontSize="8">
+                        <text x={tileCx} y={tileCy + 16} textAnchor="middle" fill="#7c3aed" fontSize="8" fontFamily="monospace">
                           HP:{tree.hp}
                         </text>
                       </>
                     )}
 
-                    {/* Greymon label (non-tree greymon tiles) */}
-                    {isGreymon && !isTreeTile && !charOnTile && (
-                      <text x={cx} y={cy + 4} textAnchor="middle" fill="#93c5fd" fontSize="9">
-                        [G]
-                      </text>
-                    )}
-
-                    {/* Crusher label */}
-                    {isCrusher && !isIceBehemoth && !charOnTile && (
-                      <text x={cx} y={cy + 4} textAnchor="middle" fill="#fcd34d" fontSize="8">
-                        ⚡CRUSH
-                      </text>
-                    )}
-
                     {/* Barrier */}
                     {barrierOnTile && (
                       <>
-                        <rect
-                          x={x + 3}
-                          y={y + 3}
-                          width={TILE_W - 6}
-                          height={TILE_H - 6}
-                          rx={2}
+                        {/* Thick border showing barrier strength */}
+                        <polygon
+                          points={diamondPoints(tileCx, tileCy, HW * 0.85, RH * 0.85)}
                           fill="none"
                           stroke="#d97706"
-                          strokeWidth={Math.max(2, barrierOnTile.hp * 1.5)}
+                          strokeWidth={Math.max(2.5, barrierOnTile.hp * 2)}
                           opacity={0.9}
                           style={{ cursor: isBarrierTarget ? "pointer" : "default" }}
                           onClick={() => onTileClick(row, col)}
                         />
-                        <text x={cx} y={cy - 4} textAnchor="middle" fontSize="14">
+                        <text x={tileCx} y={tileCy - 4} textAnchor="middle" fontSize="14">
                           🧱
                         </text>
-                        <text x={cx} y={cy + 12} textAnchor="middle" fill="#fcd34d" fontSize="8">
-                          {barrierOnTile.hp}/{barrierOnTile.maxHp}HP
+                        <text x={tileCx} y={tileCy + 14} textAnchor="middle" fill="#fcd34d" fontSize="8" fontFamily="monospace">
+                          {barrierOnTile.hp}/{barrierOnTile.maxHp}
                         </text>
                       </>
                     )}
 
                     {/* Character */}
                     {charOnTile && (() => {
-                      const isSelected =
-                        state.selectedCharacterId === charOnTile.id ||
-                        state.selectedActionCharId === charOnTile.id;
-                      const isEnemy = attackTargets.includes(charOnTile.id);
-                      const isAlly = !isEnemy && attackTargets.includes(charOnTile.id);
-                      const teamColor = charOnTile.team === "toneri" ? "#2563eb" : "#dc2626";
-                      const ringColor = isSelected ? "#fff" : isEnemy ? "#f87171" : teamColor;
+                      const isSelected = state.selectedCharacterId === charOnTile.id || state.selectedActionCharId === charOnTile.id;
+                      const teamColor = charOnTile.team === "toneri" ? "#1d4ed8" : "#b91c1c";
                       const hpPct = charOnTile.hp / charOnTile.maxHp;
                       const hpColor = hpPct > 0.5 ? "#22c55e" : hpPct > 0.25 ? "#f59e0b" : "#ef4444";
-                      const shortName = charOnTile.name.replace("Toneri-", "T").replace("Kolan-", "K");
+
+                      // Class icon
+                      const classIcon = charOnTile.charClass === "scout" ? "🏹" : charOnTile.charClass === "warrior" ? "⚔️" : "🔮";
+                      const shortName = charOnTile.name.replace("T-", "T").replace("K-", "K");
 
                       return (
-                        <g
-                          style={{ cursor: "pointer" }}
-                          onClick={() => onTileClick(row, col)}
-                        >
-                          {/* Selection ring */}
-                          {isSelected && (
-                            <circle cx={cx} cy={cy - 4} r={17} fill="none" stroke="#fff" strokeWidth={2} opacity={0.6} />
+                        <g style={{ cursor: "pointer" }} onClick={() => onTileClick(row, col)}>
+                          {/* Selection/target ring */}
+                          {(isSelected || isCharTarget) && (
+                            <polygon
+                              points={diamondPoints(tileCx, tileCy, HW * 1.15, RH * 1.15)}
+                              fill="none"
+                              stroke={isCharTarget ? "#ef4444" : "#ffffff"}
+                              strokeWidth={2}
+                              opacity={0.9}
+                            />
                           )}
-                          {/* Target ring */}
-                          {isEnemy && !isSelected && (
-                            <circle cx={cx} cy={cy - 4} r={17} fill="none" stroke="#ef4444" strokeWidth={2} opacity={0.8} />
-                          )}
-                          {/* Character circle */}
-                          <circle cx={cx} cy={cy - 4} r={14} fill={teamColor} opacity={0.95} />
-                          {/* Name */}
-                          <text
-                            x={cx}
-                            y={cy - 1}
-                            textAnchor="middle"
-                            fill="white"
-                            fontSize="11"
-                            fontWeight="bold"
-                          >
+                          {/* Character body (inner diamond) */}
+                          <polygon
+                            points={diamondPoints(tileCx, tileCy, HW * 0.78, RH * 0.78)}
+                            fill={teamColor}
+                            opacity={0.95}
+                          />
+                          {/* Class icon */}
+                          <text x={tileCx} y={tileCy - 4} textAnchor="middle" fontSize="13">
+                            {classIcon}
+                          </text>
+                          {/* Name label */}
+                          <text x={tileCx} y={tileCy + 12} textAnchor="middle" fill="white" fontSize="8" fontFamily="monospace" fontWeight="bold">
                             {shortName}
                           </text>
-                          {/* HP bar background */}
-                          <rect x={x + 3} y={y + TILE_H - 9} width={TILE_W - 6} height={5} rx={2} fill="#1f2937" />
-                          {/* HP bar fill */}
+                          {/* HP bar */}
                           <rect
-                            x={x + 3}
-                            y={y + TILE_H - 9}
-                            width={Math.max(0, (TILE_W - 6) * hpPct)}
-                            height={5}
+                            x={tileCx - HW * 0.75}
+                            y={tileCy + RH - 8}
+                            width={HW * 1.5}
+                            height={4}
+                            rx={2}
+                            fill="#1f2937"
+                          />
+                          <rect
+                            x={tileCx - HW * 0.75}
+                            y={tileCy + RH - 8}
+                            width={Math.max(0, HW * 1.5 * hpPct)}
+                            height={4}
                             rx={2}
                             fill={hpColor}
                           />
                         </g>
                       );
                     })()}
+
+                    {/* START label for Toneri/Kolan starting zones */}
+                    {(row === 1 || row === 2) && !charOnTile && !barrierOnTile && (col === 0 || col === 2 || (row === 2 && col === 1)) && (
+                      <text x={tileCx} y={tileCy + 4} textAnchor="middle" fill="#1d4ed8" fontSize="7" fontFamily="monospace" opacity={0.5}>
+                        START
+                      </text>
+                    )}
+                    {(row === 14 || row === 15) && !charOnTile && !barrierOnTile && col !== 1 && (
+                      <text x={tileCx} y={tileCy + 4} textAnchor="middle" fill="#b91c1c" fontSize="7" fontFamily="monospace" opacity={0.5}>
+                        START
+                      </text>
+                    )}
                   </g>
                 );
               })}
@@ -285,11 +317,12 @@ export function GameBoard({ state, onTileClick }: GameBoardProps) {
         {["L", "C", "R"].map((label, col) => (
           <text
             key={col}
-            x={tileX(col) + TILE_W / 2}
+            x={cx(col)}
             y={SVG_H - 4}
             textAnchor="middle"
-            fill="#4b5563"
-            fontSize="11"
+            fill="#555"
+            fontSize="10"
+            fontFamily="monospace"
           >
             {label}
           </text>

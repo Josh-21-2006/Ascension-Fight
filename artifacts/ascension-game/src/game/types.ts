@@ -1,6 +1,51 @@
 export type Team = "toneri" | "kolan";
 export type CardType = "atk" | "def" | "mov" | "hp";
 export type ActionType = "move" | "attack" | "defend";
+export type CharClass = "scout" | "warrior" | "mage";
+
+export interface ClassDef {
+  name: string;
+  icon: string;
+  description: string;
+  hp: number;
+  ap: number;
+  dp: number;
+  mp: number;
+  flavor: string;
+}
+
+export const CLASS_DEFS: Record<CharClass, ClassDef> = {
+  scout: {
+    name: "Scout",
+    icon: "🏹",
+    description: "Fast & agile",
+    hp: 10,
+    ap: 3,
+    dp: 1,
+    mp: 5,
+    flavor: "Moves fast, strikes from range. Glass cannon in open terrain.",
+  },
+  warrior: {
+    name: "Warrior",
+    icon: "⚔️",
+    description: "Tank & bruiser",
+    hp: 16,
+    ap: 5,
+    dp: 3,
+    mp: 3,
+    flavor: "Tough frontline fighter. Endures punishment and dishes it out.",
+  },
+  mage: {
+    name: "Mage",
+    icon: "🔮",
+    description: "High damage sorcerer",
+    hp: 10,
+    ap: 7,
+    dp: 1,
+    mp: 3,
+    flavor: "Devastating attack power but fragile. Keep behind barriers.",
+  },
+};
 
 export interface Card {
   id: string;
@@ -11,6 +56,7 @@ export interface Card {
 export interface Character {
   id: string;
   name: string;
+  charClass: CharClass;
   team: Team;
   row: number;
   col: number; // 0=left, 1=center, 2=right
@@ -24,8 +70,8 @@ export interface Character {
   baseMp: number;
   inventory: Card[];
   isAlive: boolean;
-  tempDp: number; // bonus DP from defend action
-  tileBuff: number; // from being on blue tile
+  tempDp: number;
+  tileBuff: number;
 }
 
 export interface Barrier {
@@ -34,7 +80,7 @@ export interface Barrier {
   col: number;
   hp: number;
   maxHp: number;
-  ownerId: string; // character who placed it
+  ownerId: string;
 }
 
 export interface DarkDustTree {
@@ -48,9 +94,9 @@ export type TileType =
   | "normal"
   | "water"
   | "bridge"
-  | "greymon" // blue row 4 and 15
-  | "crusher" // yellow row 8
-  | "ice_behemoth_sign"; // red signs rows 7,8,11
+  | "greymon"
+  | "crusher"
+  | "ice_behemoth_sign";
 
 export interface TileCoord {
   row: number;
@@ -90,6 +136,12 @@ export interface GameState {
     rawDamage: number;
   } | null;
   highlightedTiles: TileCoord[];
-  attackTargets: string[]; // character ids or "tree" or barrier ids that can be targeted
+  attackTargets: string[];
   barrierTargets: string[];
+}
+
+// ─── Team Selection ───────────────────────────────────────────────────────────
+export interface TeamSelection {
+  team: Team;
+  picks: CharClass[]; // exactly 3
 }

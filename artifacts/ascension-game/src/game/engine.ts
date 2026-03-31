@@ -1,129 +1,88 @@
-import { GameState, Character, Team, Card, CardType, Barrier, TileCoord, AppliedCards } from "./types";
+import { GameState, Character, Team, Card, Barrier, TileCoord, CharClass, CLASS_DEFS, TeamSelection } from "./types";
 import { buildDeck, drawCards } from "./cards";
-import { findReachableTiles, getTileDistance, isAdjacentToIceBehemoth, getAdjacentTiles, ICE_BEHEMOTH_TILES } from "./grid";
+import { findReachableTiles, getTileDistance, isAdjacentToIceBehemoth } from "./grid";
 
-// ─── Initial Setup ────────────────────────────────────────────────────────────
+// ─── Starting positions ───────────────────────────────────────────────────────
+// Toneri: bottom of board (row 1-2)
+const TONERI_STARTS: TileCoord[] = [
+  { row: 1, col: 0 },
+  { row: 1, col: 2 },
+  { row: 2, col: 1 },
+];
 
-export function createInitialState(): GameState {
+// Kolan: top of board (rows 14-15), mirroring Toneri
+// Row 15 col 1 is reserved for the Dark Dust Tree
+const KOLAN_STARTS: TileCoord[] = [
+  { row: 15, col: 0 },
+  { row: 15, col: 2 },
+  { row: 14, col: 1 },
+];
+
+// ─── Build characters from team selections ────────────────────────────────────
+function buildCharacter(
+  id: string,
+  name: string,
+  charClass: CharClass,
+  team: Team,
+  row: number,
+  col: number
+): Character {
+  const def = CLASS_DEFS[charClass];
+  return {
+    id,
+    name,
+    charClass,
+    team,
+    row,
+    col,
+    hp: def.hp,
+    maxHp: def.hp,
+    ap: def.ap,
+    dp: def.dp,
+    mp: def.mp,
+    baseAp: def.ap,
+    baseDp: def.dp,
+    baseMp: def.mp,
+    inventory: [],
+    isAlive: true,
+    tempDp: 0,
+    tileBuff: 0,
+  };
+}
+
+export function createInitialState(
+  toneriPicks: CharClass[],
+  kolanPicks: CharClass[]
+): GameState {
   const deck = buildDeck();
 
+  const classLabels: Record<CharClass, string> = {
+    scout: "Scout",
+    warrior: "Warrior",
+    mage: "Mage",
+  };
+
   const characters: Character[] = [
-    // Team Toneri starts at rows 1-2 (bottom: col 0 and col 2)
-    {
-      id: "t1",
-      name: "Toneri-1",
-      team: "toneri",
-      row: 1,
-      col: 0,
-      hp: 12,
-      maxHp: 12,
-      ap: 4,
-      dp: 2,
-      mp: 3,
-      baseAp: 4,
-      baseDp: 2,
-      baseMp: 3,
-      inventory: [],
-      isAlive: true,
-      tempDp: 0,
-      tileBuff: 0,
-    },
-    {
-      id: "t2",
-      name: "Toneri-2",
-      team: "toneri",
-      row: 2,
-      col: 0,
-      hp: 12,
-      maxHp: 12,
-      ap: 4,
-      dp: 2,
-      mp: 3,
-      baseAp: 4,
-      baseDp: 2,
-      baseMp: 3,
-      inventory: [],
-      isAlive: true,
-      tempDp: 0,
-      tileBuff: 0,
-    },
-    {
-      id: "t3",
-      name: "Toneri-3",
-      team: "toneri",
-      row: 1,
-      col: 2,
-      hp: 12,
-      maxHp: 12,
-      ap: 4,
-      dp: 2,
-      mp: 3,
-      baseAp: 4,
-      baseDp: 2,
-      baseMp: 3,
-      inventory: [],
-      isAlive: true,
-      tempDp: 0,
-      tileBuff: 0,
-    },
-    // Team Kolan starts at rows 13-14 (top area, not ON the tree)
-    {
-      id: "k1",
-      name: "Kolan-1",
-      team: "kolan",
-      row: 13,
-      col: 0,
-      hp: 12,
-      maxHp: 12,
-      ap: 4,
-      dp: 2,
-      mp: 3,
-      baseAp: 4,
-      baseDp: 2,
-      baseMp: 3,
-      inventory: [],
-      isAlive: true,
-      tempDp: 0,
-      tileBuff: 0,
-    },
-    {
-      id: "k2",
-      name: "Kolan-2",
-      team: "kolan",
-      row: 14,
-      col: 2,
-      hp: 12,
-      maxHp: 12,
-      ap: 4,
-      dp: 2,
-      mp: 3,
-      baseAp: 4,
-      baseDp: 2,
-      baseMp: 3,
-      inventory: [],
-      isAlive: true,
-      tempDp: 0,
-      tileBuff: 0,
-    },
-    {
-      id: "k3",
-      name: "Kolan-3",
-      team: "kolan",
-      row: 14,
-      col: 1,
-      hp: 12,
-      maxHp: 12,
-      ap: 4,
-      dp: 2,
-      mp: 3,
-      baseAp: 4,
-      baseDp: 2,
-      baseMp: 3,
-      inventory: [],
-      isAlive: true,
-      tempDp: 0,
-      tileBuff: 0,
-    },
+    ...toneriPicks.map((cls, i) =>
+      buildCharacter(
+        `t${i + 1}`,
+        `T-${classLabels[cls]}${toneriPicks.slice(0, i).filter(c => c === cls).length > 0 ? toneriPicks.slice(0, i).filter(c => c === cls).length + 1 : ""}`,
+        cls,
+        "toneri",
+        TONERI_STARTS[i].row,
+        TONERI_STARTS[i].col
+      )
+    ),
+    ...kolanPicks.map((cls, i) =>
+      buildCharacter(
+        `k${i + 1}`,
+        `K-${classLabels[cls]}${kolanPicks.slice(0, i).filter(c => c === cls).length > 0 ? kolanPicks.slice(0, i).filter(c => c === cls).length + 1 : ""}`,
+        cls,
+        "kolan",
+        KOLAN_STARTS[i].row,
+        KOLAN_STARTS[i].col
+      )
+    ),
   ];
 
   return {
@@ -161,11 +120,9 @@ function isOnGreymonTile(row: number): boolean {
 
 function getImpassableTileSet(state: GameState, movingCharId: string): Set<string> {
   const impassable = new Set<string>();
-  // Barriers are impassable
   for (const b of state.barriers) {
     impassable.add(`${b.row}-${b.col}`);
   }
-  // Enemy characters block passage (can't move through enemies)
   const mover = state.characters.find(c => c.id === movingCharId)!;
   for (const c of state.characters) {
     if (c.isAlive && c.id !== movingCharId && c.team !== mover.team) {
@@ -192,12 +149,10 @@ export function checkWinCondition(state: GameState): { winner: Team; reason: str
   const tAlive = getAliveCharacters(state, "toneri");
   const kAlive = getAliveCharacters(state, "kolan");
 
-  // Team Toneri wins: one unit reaches row 15 center OR all Kolan eliminated
   const toneriAtTree = tAlive.some(c => c.row === 15 && c.col === 1);
   if (toneriAtTree) return { winner: "toneri", reason: "Team Toneri reached the Dark Dust Tree!" };
   if (kAlive.length === 0) return { winner: "toneri", reason: "All Kolan units eliminated!" };
 
-  // Team Kolan wins: eliminate 2 Toneri OR destroy the tree
   const toniDead = state.characters.filter(c => c.team === "toneri" && !c.isAlive).length;
   if (toniDead >= 2) return { winner: "kolan", reason: "Kolan eliminated 2 Toneri units!" };
   if (state.tree.hp <= 0) return { winner: "kolan", reason: "Kolan destroyed the Dark Dust Tree!" };
@@ -205,28 +160,19 @@ export function checkWinCondition(state: GameState): { winner: Team; reason: str
   return null;
 }
 
-// ─── Phase Handlers ───────────────────────────────────────────────────────────
+// ─── Grimoire Phase ───────────────────────────────────────────────────────────
 
 export function doGrimoirePhase(state: GameState): GameState {
-  // Draw 2 cards, distribute to current team members
-  let newState = { ...state };
   let deck = [...state.deck];
-
-  // Draw 2 cards for the current team
   const { drawn, remaining } = drawCards(deck, 2);
   deck = remaining;
 
-  // If deck is empty, rebuild
-  if (deck.length < 4) {
-    deck = [...deck, ...buildDeck()];
-  }
+  if (deck.length < 4) deck = [...deck, ...buildDeck()];
 
-  // Distribute drawn cards to team characters with inventory space
-  const teamChars = newState.characters.filter(c => c.isAlive && c.team === state.currentTeam);
-  const updatedChars = [...newState.characters];
-  let cardIdx = 0;
-
+  const teamChars = state.characters.filter(c => c.isAlive && c.team === state.currentTeam);
+  const updatedChars = [...state.characters];
   const newLog = [...state.log];
+  let cardIdx = 0;
 
   for (const char of teamChars) {
     if (cardIdx >= drawn.length) break;
@@ -234,20 +180,19 @@ export function doGrimoirePhase(state: GameState): GameState {
     const charCopy = { ...updatedChars[charIdx] };
     const inv = [...charCopy.inventory];
 
-    // Add card, discard oldest if over 4
     const card = drawn[cardIdx++];
     if (inv.length >= 4) {
       const discarded = inv.shift()!;
-      newLog.push(`${charCopy.name} discarded ${discarded.type.toUpperCase()} card (full inventory).`);
+      newLog.push(`${charCopy.name} discarded ${discarded.type.toUpperCase()} (inventory full).`);
     }
     inv.push(card);
     charCopy.inventory = inv;
     updatedChars[charIdx] = charCopy;
-    newLog.push(`${charCopy.name} drew a ${card.type.toUpperCase()} +${card.value} card.`);
+    newLog.push(`${charCopy.name} drew ${card.type.toUpperCase()} +${card.value}.`);
   }
 
   return {
-    ...newState,
+    ...state,
     characters: updatedChars,
     deck,
     drawnCards: drawn,
@@ -259,18 +204,17 @@ export function doGrimoirePhase(state: GameState): GameState {
   };
 }
 
-// Select a character to apply cards to (card phase)
+// ─── Card Phase ───────────────────────────────────────────────────────────────
+
 export function selectCharacterForCards(state: GameState, charId: string): GameState {
   const char = state.characters.find(c => c.id === charId);
   if (!char || char.team !== state.currentTeam || !char.isAlive) return state;
   return { ...state, selectedCharacterId: charId };
 }
 
-// Apply a card from inventory to selected character
 export function applyCardToCharacter(state: GameState, cardId: string): GameState {
   const char = state.characters.find(c => c.id === state.selectedCharacterId);
-  if (!char) return state;
-  if (char.team !== state.currentTeam) return state;
+  if (!char || char.team !== state.currentTeam) return state;
 
   const cardIdx = char.inventory.findIndex(c => c.id === cardId);
   if (cardIdx === -1) return state;
@@ -281,31 +225,30 @@ export function applyCardToCharacter(state: GameState, cardId: string): GameStat
   const charIdx = updatedChars.findIndex(c => c.id === char.id);
   const charCopy = { ...updatedChars[charIdx] };
   const newInv = charCopy.inventory.filter(c => c.id !== cardId);
-
-  const isGreymon = isOnGreymonTile(charCopy.row);
   const applied = { ...state.appliedCards };
+  const isGreymon = isOnGreymonTile(charCopy.row);
 
   switch (card.type) {
     case "atk":
       charCopy.ap = charCopy.baseAp + card.value + applied.atk;
       applied.atk += card.value;
-      newLog.push(`${charCopy.name} applied ATK +${card.value} (AP now ${charCopy.ap}).`);
+      newLog.push(`${charCopy.name} applied ATK +${card.value} → AP:${charCopy.ap}`);
       break;
     case "def":
       charCopy.dp = charCopy.baseDp + card.value + applied.def;
       applied.def += card.value;
-      newLog.push(`${charCopy.name} applied DEF +${card.value} (DP now ${charCopy.dp}).`);
+      newLog.push(`${charCopy.name} applied DEF +${card.value} → DP:${charCopy.dp}`);
       break;
     case "mov":
       charCopy.mp = charCopy.baseMp + card.value + applied.mov;
       applied.mov += card.value;
-      newLog.push(`${charCopy.name} applied MOV +${card.value} (MP now ${charCopy.mp}).`);
+      newLog.push(`${charCopy.name} applied MOV +${card.value} → MP:${charCopy.mp}`);
       break;
     case "hp": {
-      const hpRestore = isGreymon ? 4 : card.value;
-      charCopy.hp = Math.min(charCopy.maxHp, charCopy.hp + hpRestore);
-      applied.hp += hpRestore;
-      newLog.push(`${charCopy.name} restored ${hpRestore} HP (now ${charCopy.hp}).${isGreymon ? " (Greymon tile bonus!)" : ""}`);
+      const restore = isGreymon ? 4 : card.value;
+      charCopy.hp = Math.min(charCopy.maxHp, charCopy.hp + restore);
+      applied.hp += restore;
+      newLog.push(`${charCopy.name} restored ${restore} HP → ${charCopy.hp}${isGreymon ? " (Greymon!)" : ""}`);
       break;
     }
   }
@@ -313,18 +256,15 @@ export function applyCardToCharacter(state: GameState, cardId: string): GameStat
   charCopy.inventory = newInv;
   updatedChars[charIdx] = charCopy;
 
-  const usedMoveCard = state.usedMoveCard || card.type === "mov";
-
   return {
     ...state,
     characters: updatedChars,
     appliedCards: applied,
-    usedMoveCard,
+    usedMoveCard: state.usedMoveCard || card.type === "mov",
     log: newLog,
   };
 }
 
-// Advance from card phase to action phase
 export function startActionPhase(state: GameState): GameState {
   return {
     ...state,
@@ -333,11 +273,12 @@ export function startActionPhase(state: GameState): GameState {
     highlightedTiles: [],
     attackTargets: [],
     barrierTargets: [],
-    log: [...state.log, `${state.currentTeam === "toneri" ? "Team Toneri" : "Team Kolan"}: Choose a character to act.`],
+    log: [...state.log, `${state.currentTeam === "toneri" ? "🔵 Toneri" : "🔴 Kolan"}: Choose a character to act.`],
   };
 }
 
-// Select character for action phase
+// ─── Action Phase ─────────────────────────────────────────────────────────────
+
 export function selectCharacterForAction(state: GameState, charId: string): GameState {
   const char = state.characters.find(c => c.id === charId);
   if (!char || char.team !== state.currentTeam || !char.isAlive) return state;
@@ -350,22 +291,18 @@ export function selectCharacterForAction(state: GameState, charId: string): Game
   };
 }
 
-// Show move tiles for selected character
 export function showMoveTiles(state: GameState): GameState {
   const char = state.characters.find(c => c.id === state.selectedActionCharId);
   if (!char) return state;
   if (state.usedMoveCard) {
-    return { ...state, log: [...state.log, "Cannot move: a Move card was already used this turn."] };
+    return { ...state, log: [...state.log, "Cannot move: Move card already used this turn."] };
   }
-
   const impassable = getImpassableTileSet(state, char.id);
   const occupied = getOccupiedTileSet(state, char.id);
   const reachable = findReachableTiles(char.row, char.col, char.mp, impassable, occupied);
-
   return { ...state, highlightedTiles: reachable, attackTargets: [], barrierTargets: [] };
 }
 
-// Move character to tile
 export function moveCharacter(state: GameState, targetRow: number, targetCol: number): GameState {
   const char = state.characters.find(c => c.id === state.selectedActionCharId);
   if (!char) return state;
@@ -373,33 +310,28 @@ export function moveCharacter(state: GameState, targetRow: number, targetCol: nu
   const impassable = getImpassableTileSet(state, char.id);
   const occupied = getOccupiedTileSet(state, char.id);
   const reachable = findReachableTiles(char.row, char.col, char.mp, impassable, occupied);
-  const isReachable = reachable.some(t => t.row === targetRow && t.col === targetCol);
-  if (!isReachable) return state;
+  if (!reachable.some(t => t.row === targetRow && t.col === targetCol)) return state;
 
   const updatedChars = [...state.characters];
   const charIdx = updatedChars.findIndex(c => c.id === char.id);
   const charCopy = { ...updatedChars[charIdx], row: targetRow, col: targetCol };
 
   const newLog = [...state.log];
-  newLog.push(`${charCopy.name} moved to row ${targetRow}, col ${["L", "C", "R"][targetCol]}.`);
+  newLog.push(`${charCopy.name} → row ${targetRow} ${["L","C","R"][targetCol]}`);
 
-  // Apply crusher effect: row 8 = movement ends, lose 2 HP
   let finalHp = charCopy.hp;
   if (targetRow === 8) {
     finalHp = Math.max(0, charCopy.hp - 2);
-    newLog.push(`⚡ Crusher! ${charCopy.name} hit a Crusher tile and lost 2 HP (now ${finalHp}).`);
+    newLog.push(`⚡ Crusher! ${charCopy.name} loses 2 HP → ${finalHp}`);
   }
 
-  // Apply greymon tile buff (already handled in card phase for HP; AP buff applied here)
-  const tileBuff = isOnGreymonTile(targetRow) ? 2 : 0;
   charCopy.hp = finalHp;
-  charCopy.tileBuff = tileBuff;
+  charCopy.tileBuff = isOnGreymonTile(targetRow) ? 2 : 0;
   updatedChars[charIdx] = charCopy;
 
-  // Check if the character is now dead
   if (finalHp <= 0) {
     updatedChars[charIdx] = { ...charCopy, isAlive: false };
-    newLog.push(`💀 ${charCopy.name} was defeated by the Crusher!`);
+    newLog.push(`💀 ${charCopy.name} defeated by Crusher!`);
   }
 
   const newState = {
@@ -411,13 +343,11 @@ export function moveCharacter(state: GameState, targetRow: number, targetCol: nu
     log: newLog,
   };
 
-  // Apply ice behemoth damage at end of movement
   return applyIceBehemothIfNeeded(endTurn(newState), charCopy.id, targetRow, targetCol);
 }
 
 function applyIceBehemothIfNeeded(state: GameState, charId: string, row: number, col: number): GameState {
   if (!isAdjacentToIceBehemoth(row, col)) return state;
-
   const charIdx = state.characters.findIndex(c => c.id === charId);
   if (charIdx === -1) return state;
   const char = state.characters[charIdx];
@@ -426,73 +356,49 @@ function applyIceBehemothIfNeeded(state: GameState, charId: string, row: number,
   const newHp = Math.max(0, char.hp - 3);
   const updatedChars = [...state.characters];
   updatedChars[charIdx] = { ...char, hp: newHp, isAlive: newHp > 0 };
-
-  const newLog = [...state.log, `🧊 Ice Behemoth! ${char.name} takes 3 damage from nearby Ice Behemoth (HP: ${newHp}).`];
-  if (newHp <= 0) newLog.push(`💀 ${char.name} was defeated by the Ice Behemoth!`);
-
+  const newLog = [...state.log, `🧊 Ice Behemoth! ${char.name} takes 3 damage → ${newHp} HP`];
+  if (newHp <= 0) newLog.push(`💀 ${char.name} defeated by Ice Behemoth!`);
   return { ...state, characters: updatedChars, log: newLog };
 }
 
-// Show attack targets
 export function showAttackTargets(state: GameState): GameState {
   const char = state.characters.find(c => c.id === state.selectedActionCharId);
   if (!char) return state;
 
   const enemyTeam: Team = char.team === "toneri" ? "kolan" : "toneri";
   const enemies = getAliveCharacters(state, enemyTeam).map(e => e.id);
+  const enemyBarriers = state.barriers
+    .filter(b => {
+      const owner = state.characters.find(c => c.id === b.ownerId);
+      return owner && owner.team !== char.team;
+    })
+    .map(b => b.id);
 
-  // Can also target barriers (enemy barriers)
-  const enemyBarriers = state.barriers.filter(b => {
-    const owner = state.characters.find(c => c.id === b.ownerId);
-    return owner && owner.team !== char.team;
-  }).map(b => b.id);
-
-  // Kolan can target the tree
-  const canTargetTree = char.team === "kolan" && state.tree.hp > 0;
-  const treeTargets = canTargetTree ? ["tree"] : [];
-
-  // Toneri can target tree too IF there's a Kolan ON the tree tile... but actually
-  // the tree is at row 15, col 1 - Toneri goes there to WIN, Kolan attacks it.
-  // Also Toneri can attack allies (to give defense)? The spec says "Attack: Target enemy, teammate (to give defense), or Barrier/Tree"
-  // "give defense" means boosting an ally's DP, let's interpret as targeting an ally adds DP to them
+  const treeTarget = char.team === "kolan" && state.tree.hp > 0 ? ["tree"] : [];
   const allies = getAliveCharacters(state, char.team)
     .filter(c => c.id !== char.id)
     .map(c => c.id);
 
   return {
     ...state,
-    attackTargets: [...enemies, ...allies, ...treeTargets],
+    attackTargets: [...enemies, ...allies, ...treeTarget],
     barrierTargets: enemyBarriers,
     highlightedTiles: [],
   };
 }
 
-// Calculate attack damage
-function calcDamage(
-  attacker: Character,
-  targetDp: number,
-  distance: number,
-  isGreymonAttacker: boolean
-): number {
-  const tileBuff = isGreymonAttacker ? 2 : 0;
-  const rawDmg = attacker.ap + tileBuff - distance - targetDp;
-  return Math.max(0, rawDmg);
+function calcDamage(attacker: Character, targetDp: number, distance: number): number {
+  const tileBuff = isOnGreymonTile(attacker.row) ? 2 : 0;
+  return Math.max(0, attacker.ap + tileBuff - distance - targetDp);
 }
 
-// Perform attack on enemy character
 export function attackCharacter(state: GameState, targetId: string): GameState {
   const attacker = state.characters.find(c => c.id === state.selectedActionCharId);
   const target = state.characters.find(c => c.id === targetId);
   if (!attacker || !target) return state;
 
-  const dist = getTileDistance(attacker.row, attacker.col, target.row, target.col);
-  const isGreymon = isOnGreymonTile(attacker.row);
-  const effectiveDp = target.dp + target.tempDp;
-  const rawDmg = attacker.ap + (isGreymon ? 2 : 0) - dist - effectiveDp;
-
-  // Check if target is ally (giving defense)
+  // Ally attack = give defense
   if (attacker.team === target.team) {
-    // Give defense: ally gets +2 DP this round
     const updatedChars = [...state.characters];
     const tIdx = updatedChars.findIndex(c => c.id === target.id);
     updatedChars[tIdx] = { ...updatedChars[tIdx], tempDp: updatedChars[tIdx].tempDp + 2 };
@@ -502,31 +408,28 @@ export function attackCharacter(state: GameState, targetId: string): GameState {
       attackTargets: [],
       barrierTargets: [],
       highlightedTiles: [],
-      log: [...state.log, `${attacker.name} gave defense to ${target.name} (+2 DP this round).`],
+      log: [...state.log, `🛡️ ${attacker.name} bolsters ${target.name} (+2 DP)`],
     });
   }
 
-  // Enemy attack: check if target has reactive defense
+  const dist = getTileDistance(attacker.row, attacker.col, target.row, target.col);
+  const effectiveDp = target.dp + target.tempDp;
+  const rawDmg = attacker.ap + (isOnGreymonTile(attacker.row) ? 2 : 0) - dist - effectiveDp;
+
   if (target.inventory.length > 0 && rawDmg > 0) {
     return {
       ...state,
-      pendingReactiveDefense: {
-        attackerId: attacker.id,
-        targetId: target.id,
-        rawDamage: rawDmg,
-      },
+      pendingReactiveDefense: { attackerId: attacker.id, targetId: target.id, rawDamage: rawDmg },
       attackTargets: [],
       barrierTargets: [],
       highlightedTiles: [],
-      log: [...state.log, `${attacker.name} attacks ${target.name}! Raw damage: ${Math.max(0, rawDmg)}. ${target.name}'s team: discard a card for reactive defense?`],
+      log: [...state.log, `⚔️ ${attacker.name} attacks ${target.name}! Potential damage: ${rawDmg}. Reactive defense?`],
     };
   }
 
-  // Direct hit
-  return applyDamageToCharacter(state, attacker, target, Math.max(0, rawDmg), dist);
+  return applyDamageToChar(state, attacker, target, Math.max(0, rawDmg), dist);
 }
 
-// Reactive defense: discard a DEF card from target's inventory
 export function resolveReactiveDefense(state: GameState, useCard: boolean, cardId?: string): GameState {
   const pending = state.pendingReactiveDefense;
   if (!pending) return state;
@@ -536,119 +439,78 @@ export function resolveReactiveDefense(state: GameState, useCard: boolean, cardI
   const dist = getTileDistance(attacker.row, attacker.col, target.row, target.col);
 
   let finalDmg = pending.rawDamage;
-  let newLog = [...state.log];
+  const newLog = [...state.log];
   let updatedChars = [...state.characters];
   const tIdx = updatedChars.findIndex(c => c.id === target.id);
   const targetCopy = { ...updatedChars[tIdx] };
 
   if (useCard && cardId) {
-    const cardIdx = targetCopy.inventory.findIndex(c => c.id === cardId);
-    if (cardIdx !== -1) {
-      const card = targetCopy.inventory[cardIdx];
-      const newInv = targetCopy.inventory.filter(c => c.id !== cardId);
-      targetCopy.inventory = newInv;
+    const card = targetCopy.inventory.find(c => c.id === cardId);
+    if (card) {
+      targetCopy.inventory = targetCopy.inventory.filter(c => c.id !== cardId);
       finalDmg = Math.max(0, finalDmg - card.value);
-      newLog.push(`${target.name} used ${card.type.toUpperCase()} +${card.value} as reactive defense! Damage reduced to ${finalDmg}.`);
+      newLog.push(`${target.name} uses ${card.type.toUpperCase()} +${card.value} as reactive defense → damage: ${finalDmg}`);
       updatedChars[tIdx] = targetCopy;
     }
   } else {
-    newLog.push(`${target.name} did not use reactive defense.`);
+    newLog.push(`${target.name} takes the hit.`);
   }
 
-  const stateWithUpdatedChars = { ...state, characters: updatedChars, pendingReactiveDefense: null, log: newLog };
-  return applyDamageToCharacter(stateWithUpdatedChars, attacker, targetCopy, finalDmg, dist);
+  return applyDamageToChar(
+    { ...state, characters: updatedChars, pendingReactiveDefense: null, log: newLog },
+    attacker, targetCopy, finalDmg, dist
+  );
 }
 
-function applyDamageToCharacter(
-  state: GameState,
-  attacker: Character,
-  target: Character,
-  dmg: number,
-  dist: number
+function applyDamageToChar(
+  state: GameState, attacker: Character, target: Character, dmg: number, dist: number
 ): GameState {
   const updatedChars = [...state.characters];
   const tIdx = updatedChars.findIndex(c => c.id === target.id);
-  const targetCopy = { ...updatedChars[tIdx] };
+  const newHp = Math.max(0, target.hp - dmg);
+  updatedChars[tIdx] = { ...target, hp: newHp, isAlive: newHp > 0 };
 
-  const newHp = Math.max(0, targetCopy.hp - dmg);
-  targetCopy.hp = newHp;
-  targetCopy.isAlive = newHp > 0;
-  updatedChars[tIdx] = targetCopy;
+  const log = [...state.log,
+    `⚔️ ${attacker.name} hits ${target.name} for ${dmg} dmg (AP:${attacker.ap}${isOnGreymonTile(attacker.row)?"+2G":""} - dist:${dist} - DP:${target.dp + target.tempDp}) → HP:${newHp}`
+  ];
+  if (newHp <= 0) log.push(`💀 ${target.name} defeated!`);
 
-  const newLog = [...state.log];
-  newLog.push(`⚔️ ${attacker.name} attacks ${target.name} for ${dmg} damage (AP:${attacker.ap} - dist:${dist} - DP:${target.dp + target.tempDp}). HP: ${target.hp}→${newHp}.`);
-  if (!targetCopy.isAlive) newLog.push(`💀 ${target.name} has been defeated!`);
-
-  return endTurn({
-    ...state,
-    characters: updatedChars,
-    attackTargets: [],
-    barrierTargets: [],
-    highlightedTiles: [],
-    log: newLog,
-  });
+  return endTurn({ ...state, characters: updatedChars, attackTargets: [], barrierTargets: [], highlightedTiles: [], log });
 }
 
-// Attack the Dark Dust Tree (Kolan only)
 export function attackTree(state: GameState): GameState {
   const attacker = state.characters.find(c => c.id === state.selectedActionCharId);
   if (!attacker || attacker.team !== "kolan") return state;
 
   const dist = getTileDistance(attacker.row, attacker.col, state.tree.row, state.tree.col);
-  const isGreymon = isOnGreymonTile(attacker.row);
-  // Tree has 0 DP
-  const dmg = Math.max(0, attacker.ap + (isGreymon ? 2 : 0) - dist);
-  const newTreeHp = Math.max(0, state.tree.hp - dmg);
+  const dmg = Math.max(0, attacker.ap + (isOnGreymonTile(attacker.row) ? 2 : 0) - dist);
+  const newHp = Math.max(0, state.tree.hp - dmg);
 
-  const newLog = [...state.log, `⚔️ ${attacker.name} attacks the Dark Dust Tree for ${dmg} damage! Tree HP: ${state.tree.hp}→${newTreeHp}.`];
-  if (newTreeHp <= 0) newLog.push(`🌲 The Dark Dust Tree has been destroyed!`);
+  const log = [...state.log, `⚔️ ${attacker.name} attacks the Dark Dust Tree for ${dmg}! Tree HP: ${state.tree.hp}→${newHp}`];
+  if (newHp <= 0) log.push(`🌲 The Dark Dust Tree has been destroyed!`);
 
-  return endTurn({
-    ...state,
-    tree: { ...state.tree, hp: newTreeHp },
-    attackTargets: [],
-    barrierTargets: [],
-    highlightedTiles: [],
-    log: newLog,
-  });
+  return endTurn({ ...state, tree: { ...state.tree, hp: newHp }, attackTargets: [], barrierTargets: [], highlightedTiles: [], log });
 }
 
-// Attack a barrier
 export function attackBarrier(state: GameState, barrierId: string): GameState {
   const attacker = state.characters.find(c => c.id === state.selectedActionCharId);
   const barrier = state.barriers.find(b => b.id === barrierId);
   if (!attacker || !barrier) return state;
 
   const dist = getTileDistance(attacker.row, attacker.col, barrier.row, barrier.col);
-  const isGreymon = isOnGreymonTile(attacker.row);
-  // Barriers have DP based on card value - distance (the spec: thicker/stronger based on DEF points - distance)
-  // Simplified: barrier just has HP = 2 (from spec: 2 HP)
-  const dmg = Math.max(0, attacker.ap + (isGreymon ? 2 : 0) - dist);
+  const dmg = Math.max(0, attacker.ap + (isOnGreymonTile(attacker.row) ? 2 : 0) - dist);
   const newBarrierHp = Math.max(0, barrier.hp - dmg);
 
-  let newBarriers = state.barriers.map(b =>
-    b.id === barrierId ? { ...b, hp: newBarrierHp } : b
-  );
-
-  const newLog = [...state.log];
-  newLog.push(`⚔️ ${attacker.name} attacks a barrier for ${dmg} damage! Barrier HP: ${barrier.hp}→${newBarrierHp}.`);
-
+  let newBarriers = state.barriers.map(b => b.id === barrierId ? { ...b, hp: newBarrierHp } : b);
+  const log = [...state.log, `⚔️ ${attacker.name} attacks barrier for ${dmg}! HP: ${barrier.hp}→${newBarrierHp}`];
   if (newBarrierHp <= 0) {
     newBarriers = newBarriers.filter(b => b.id !== barrierId);
-    newLog.push(`🧱 Barrier destroyed!`);
+    log.push(`🧱 Barrier destroyed!`);
   }
 
-  return endTurn({
-    ...state,
-    barriers: newBarriers,
-    attackTargets: [],
-    barrierTargets: [],
-    highlightedTiles: [],
-    log: newLog,
-  });
+  return endTurn({ ...state, barriers: newBarriers, attackTargets: [], barrierTargets: [], highlightedTiles: [], log });
 }
 
-// Defend action: place earth barrier OR gain +2 DP
 export function performDefend(state: GameState, placeBarrier: boolean, cardId?: string): GameState {
   const char = state.characters.find(c => c.id === state.selectedActionCharId);
   if (!char) return state;
@@ -656,27 +518,21 @@ export function performDefend(state: GameState, placeBarrier: boolean, cardId?: 
   const updatedChars = [...state.characters];
   const charIdx = updatedChars.findIndex(c => c.id === char.id);
   const charCopy = { ...updatedChars[charIdx] };
-
-  const newLog = [...state.log];
+  const log = [...state.log];
 
   if (placeBarrier && cardId) {
-    // Check if tile is already occupied
     const tileOccupied = state.barriers.some(b => b.row === char.row && b.col === char.col);
     if (tileOccupied) {
-      newLog.push(`Cannot place barrier: tile already has a barrier.`);
-      return { ...state, log: newLog };
+      return { ...state, log: [...log, "Tile already has a barrier."] };
     }
-
     const card = charCopy.inventory.find(c => c.id === cardId);
     if (!card) return state;
 
-    // Remove card from inventory
     charCopy.inventory = charCopy.inventory.filter(c => c.id !== cardId);
     updatedChars[charIdx] = charCopy;
 
-    // Create barrier with HP based on card value
-    const barrierHp = Math.min(card.value + 1, 4); // 2-5 HP based on card strength
-    const newBarrier = {
+    const barrierHp = Math.min(card.value + 1, 4);
+    const newBarrier: Barrier = {
       id: `barrier-${Date.now()}`,
       row: char.row,
       col: char.col,
@@ -685,38 +541,17 @@ export function performDefend(state: GameState, placeBarrier: boolean, cardId?: 
       ownerId: char.id,
     };
 
-    newLog.push(`🧱 ${char.name} placed an Earth Barrier at row ${char.row} with ${barrierHp} HP!`);
-
-    return endTurn({
-      ...state,
-      characters: updatedChars,
-      barriers: [...state.barriers, newBarrier],
-      highlightedTiles: [],
-      attackTargets: [],
-      barrierTargets: [],
-      log: newLog,
-    });
+    log.push(`🧱 ${char.name} placed Earth Barrier (${barrierHp} HP) at row ${char.row} ${["L","C","R"][char.col]}`);
+    return endTurn({ ...state, characters: updatedChars, barriers: [...state.barriers, newBarrier], highlightedTiles: [], attackTargets: [], barrierTargets: [], log });
   } else {
-    // Gain +2 DP for the round
-    charCopy.tempDp = charCopy.tempDp + 2;
+    charCopy.tempDp += 2;
     updatedChars[charIdx] = charCopy;
-
-    newLog.push(`🛡️ ${char.name} defends! Gains +2 DP this round (total DP: ${charCopy.dp + charCopy.tempDp}).`);
-
-    return endTurn({
-      ...state,
-      characters: updatedChars,
-      highlightedTiles: [],
-      attackTargets: [],
-      barrierTargets: [],
-      log: newLog,
-    });
+    log.push(`🛡️ ${char.name} defends! +2 DP this round (total DP: ${charCopy.dp + charCopy.tempDp})`);
+    return endTurn({ ...state, characters: updatedChars, highlightedTiles: [], attackTargets: [], barrierTargets: [], log });
   }
 }
 
-// End the current turn and switch teams
 export function endTurn(state: GameState): GameState {
-  // Check win condition
   const winResult = checkWinCondition(state);
   if (winResult) {
     return {
@@ -730,15 +565,13 @@ export function endTurn(state: GameState): GameState {
 
   const nextTeam: Team = state.currentTeam === "toneri" ? "kolan" : "toneri";
 
-  // Reset temp DP and tile buffs for current team chars at end of their turn
   const updatedChars = state.characters.map(c => {
     if (c.team === state.currentTeam && c.isAlive) {
       return {
         ...c,
         tempDp: 0,
         tileBuff: isOnGreymonTile(c.row) ? 2 : 0,
-        // Reset AP/DP/MP back to base (cards applied each turn are fresh)
-        ap: c.baseAp + (isOnGreymonTile(c.row) ? 0 : 0), // tile buff is separate
+        ap: c.baseAp,
         dp: c.baseDp,
         mp: c.baseMp,
       };
@@ -759,6 +592,6 @@ export function endTurn(state: GameState): GameState {
     highlightedTiles: [],
     attackTargets: [],
     barrierTargets: [],
-    log: [...state.log, `--- Turn ${state.turn + 1}: ${nextTeam === "toneri" ? "Team Toneri" : "Team Kolan"}'s turn ---`],
+    log: [...state.log, `─── Turn ${state.turn + 1}: ${nextTeam === "toneri" ? "🔵 Team Toneri" : "🔴 Team Kolan"} ───`],
   };
 }

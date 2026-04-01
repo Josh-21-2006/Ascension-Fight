@@ -331,9 +331,16 @@ function GameMain({
             )}
           </div>
 
-          {/* Board — fills all remaining width, scales via viewBox */}
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", minHeight: 0 }}>
-            <GameBoard state={state} onTileClick={handleTileClick} />
+          {/* Board — isometric slant for depth & compactness */}
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", minHeight: 0, perspective: "1100px", perspectiveOrigin: "50% 40%" }}>
+            <div style={{
+              transform: "rotateX(36deg) rotateY(-6deg) rotateZ(1deg)",
+              transformOrigin: "center center",
+              transformStyle: "flat",
+              filter: "drop-shadow(0 18px 28px #000000cc)",
+            }}>
+              <GameBoard state={state} onTileClick={handleTileClick} />
+            </div>
           </div>
 
           {/* Legend row */}

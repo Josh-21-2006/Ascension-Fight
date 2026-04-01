@@ -4,7 +4,7 @@
   "description": "A tactical turn-based strategy game — race to the Dark Dust Tree before your enemies can stop you.",
   "start_url": "/",
   "display": "fullscreen",
-  "orientation": "portrait",
+  "orientation": "landscape",
   "background_color": "#020208",
   "theme_color": "#7c3aed",
   "categories": ["games", "strategy"],

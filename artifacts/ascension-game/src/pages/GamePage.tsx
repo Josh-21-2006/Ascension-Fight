@@ -299,73 +299,50 @@ function GameMain({
           </div>
         </div>
 
-        {/* Center: Board + controls */}
+        {/* Center: Board + controls — landscape layout, no vertical scroll */}
         <div
           style={{
             flex: 1,
             display: "flex",
             flexDirection: "column",
-            alignItems: "center",
-            overflowY: "auto",
-            padding: "8px 10px 0",
-            gap: 6,
+            overflow: "hidden",
+            padding: "6px 8px 4px",
+            gap: 4,
+            minWidth: 0,
           }}
         >
-          {/* Action buttons when character selected */}
-          {state.phase.type === "action" && state.selectedActionCharId && !state.pendingReactiveDefense && (
-            <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-              <ActionBtn
-                label={actionMode === "move" ? "🟢 Select Tile…" : "⬆️ Move"}
-                active={actionMode === "move"}
-                onClick={handleActionMove}
-                color="#22c55e"
-              />
-              <ActionBtn
-                label={actionMode === "attack" ? "🎯 Select Target…" : "⚔️ Attack"}
-                active={actionMode === "attack"}
-                onClick={handleActionAttack}
-                color="#ef4444"
-              />
-              <ActionBtn
-                label="🛡️ Defend"
-                active={actionMode === "defend"}
-                onClick={handleActionDefend}
-                color="#3b82f6"
-              />
-            </div>
-          )}
-
-          {/* Phase control buttons */}
-          <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+          {/* Top row: phase button + action buttons side by side */}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, flexWrap: "wrap" }}>
             {state.phase.type === "grimoire" && (
-              <button onClick={handleDrawCards} style={phaseBtnStyle("#7c3aed")}>
-                🃏 Draw from Grimoire
-              </button>
+              <button onClick={handleDrawCards} style={phaseBtnStyle("#7c3aed")}>🃏 Draw from Grimoire</button>
             )}
             {state.phase.type === "card" && (
-              <button onClick={handleEndCardPhase} style={phaseBtnStyle("#22c55e")}>
-                ✅ Confirm Cards → Take Action
-              </button>
+              <button onClick={handleEndCardPhase} style={phaseBtnStyle("#22c55e")}>✅ Confirm Cards → Act</button>
+            )}
+            {state.phase.type === "action" && state.selectedActionCharId && !state.pendingReactiveDefense && (
+              <>
+                <ActionBtn label={actionMode === "move" ? "🟢 Select Tile…" : "⬆️ Move"} active={actionMode === "move"} onClick={handleActionMove} color="#22c55e" />
+                <ActionBtn label={actionMode === "attack" ? "🎯 Select…" : "⚔️ Attack"} active={actionMode === "attack"} onClick={handleActionAttack} color="#ef4444" />
+                <ActionBtn label="🛡️ Defend" active={actionMode === "defend"} onClick={handleActionDefend} color="#3b82f6" />
+              </>
+            )}
+            {instrText && (
+              <span style={{ color: "#374151", fontSize: 9, fontStyle: "italic", marginLeft: 4 }}>{instrText}</span>
             )}
           </div>
 
-          {/* Instruction hint */}
-          {instrText && (
-            <div style={{ color: "#374151", fontSize: 10, textAlign: "center", flexShrink: 0, fontStyle: "italic" }}>
-              {instrText}
-            </div>
-          )}
+          {/* Board — fills all remaining width, scales via viewBox */}
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", minHeight: 0 }}>
+            <GameBoard state={state} onTileClick={handleTileClick} />
+          </div>
 
-          {/* Board */}
-          <GameBoard state={state} onTileClick={handleTileClick} />
-
-          {/* Legend */}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center", padding: "4px 0", flexShrink: 0 }}>
-            <LegendItem color="#1e3a8a" label="Greymon +AP/+HP" />
-            <LegendItem color="#92400e" label="Crusher -2HP" />
-            <LegendItem color="#7f1d1d" label="Ice Behemoth adj-3HP" />
+          {/* Legend row */}
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", flexShrink: 0 }}>
+            <LegendItem color="#1e3a8a" label="[G] Greymon" />
+            <LegendItem color="#92400e" label="[W] Crusher" />
+            <LegendItem color="#7f1d1d" label="ICE zone" />
             <LegendItem color="#052e16" label="Move range" />
-            <LegendItem color="#7f1d1d" label="Attack target" />
+            <LegendItem color="#3b0000" label="Target" />
           </div>
         </div>
 

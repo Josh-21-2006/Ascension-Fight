@@ -3,9 +3,9 @@ import { buildDeck, drawCards } from "./cards";
 import { findReachableTiles, getTileDistance, isAdjacentToIceBehemoth } from "./grid";
 
 // ─── Starting positions ───────────────────────────────────────────────────────
-// Both teams start at the BOTTOM of the board.
-// Toneri = left column (col 0), Kolan = right column (col 2).
-// They are separated by initial 2-DEF Earth Barriers in the center column.
+// Rows 1-3 are a 4-lane start zone (cols 0-3).
+// Toneri = outer top lane (col 0), Kolan = outer bottom lane (col 3).
+// Inner lanes (cols 1 & 2) are blocked by 2×2 Earth Barriers separating the teams.
 const TONERI_STARTS: TileCoord[] = [
   { row: 1, col: 0 },
   { row: 2, col: 0 },
@@ -13,9 +13,9 @@ const TONERI_STARTS: TileCoord[] = [
 ];
 
 const KOLAN_STARTS: TileCoord[] = [
-  { row: 1, col: 2 },
-  { row: 2, col: 2 },
-  { row: 3, col: 2 },
+  { row: 1, col: 3 },
+  { row: 2, col: 3 },
+  { row: 3, col: 3 },
 ];
 
 // ─── Build characters from team selections ────────────────────────────────────
@@ -69,10 +69,13 @@ export function createInitialState(
     ...kolanPicks.map((cls, i) => buildCharacter(`k${i + 1}`, makeNameK(cls), cls, "kolan", KOLAN_STARTS[i].row, KOLAN_STARTS[i].col)),
   ];
 
-  // Initial 2-DEF barriers in center column separating the teams
+  // Initial 2×2 barrier wall in the inner lanes (cols 1 & 2), rows 1-2
+  // This blocks the gap between Toneri (col 0) and Kolan (col 3) at start
   const initialBarriers: Barrier[] = [
     { id: "init-barrier-1", row: 1, col: 1, hp: 2, maxHp: 2, ownerId: "system" },
-    { id: "init-barrier-2", row: 2, col: 1, hp: 2, maxHp: 2, ownerId: "system" },
+    { id: "init-barrier-2", row: 1, col: 2, hp: 2, maxHp: 2, ownerId: "system" },
+    { id: "init-barrier-3", row: 2, col: 1, hp: 2, maxHp: 2, ownerId: "system" },
+    { id: "init-barrier-4", row: 2, col: 2, hp: 2, maxHp: 2, ownerId: "system" },
   ];
 
   return {

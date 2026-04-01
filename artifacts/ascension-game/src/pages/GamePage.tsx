@@ -261,8 +261,8 @@ function GameMain({
         {/* Left panel: Toneri */}
         <div
           style={{
-            width: 190,
-            minWidth: 190,
+            width: 150,
+            minWidth: 150,
             background: flashTeam === "toneri" ? "#0a1a3a" : "#06060f",
             borderRight: "1px solid #111827",
             padding: "8px 6px",
@@ -349,8 +349,8 @@ function GameMain({
         {/* Right panel: Kolan + log */}
         <div
           style={{
-            width: 190,
-            minWidth: 190,
+            width: 150,
+            minWidth: 150,
             background: flashTeam === "kolan" ? "#2a0a0a" : "#06060f",
             borderLeft: "1px solid #111827",
             padding: "8px 6px",

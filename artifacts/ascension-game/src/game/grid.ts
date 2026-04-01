@@ -1,78 +1,91 @@
 import { TileType, TileCoord } from "./types";
 
-// Diamond grid: 15 rows, 3 columns (0=left, 1=center, 2=right)
-// Water gaps: columns are only connected at Row 4 and Row 8 (bridges)
-// Row numbering: 1 (bottom/start) to 15 (top/Dark Dust Tree)
+// Diamond grid: 15 rows, variable columns
+// Rows 1-3 (start zone) : 4 lanes (cols 0-3)
+// Rows 4-12 (battle zone): 3 lanes (cols 0-2)
+// Rows 13-15 (tree zone) : 4 lanes (cols 0-3)
+// Lane movement is FREE within 4-lane zones.
+// Lane movement in 3-lane zone only at bridge rows 4 and 8.
 
-// Which columns exist on each row (not all rows have all 3 cols)
-// Based on the diamond pattern in the image:
-// Rows 1-15, cols 0,1,2
-// Water gaps separate columns except at bridge rows 4 and 8
-
-// The diamond grid has tiles only at certain positions
-// From the image: it appears to be a full 15x3 grid but with water gaps
-// Water gaps: horizontal connections between left/center and center/right columns
-// are only available at rows 4 and 8 (bridge rows)
-
-export function getTileType(row: number, col: number): TileType {
-  if (!isTileExists(row, col)) return "water";
-  if (row === 15 || row === 4) return "greymon"; // blue tiles
-  if (row === 8) return "crusher"; // yellow tiles
-  // Red signs: rows 7, 8, 11 (ice behemoth adjacency hazard markers)
-  return "normal";
+export function getMaxCol(row: number): number {
+  return (row >= 1 && row <= 3) || (row >= 13 && row <= 15) ? 3 : 2;
 }
 
 export function isTileExists(row: number, col: number): boolean {
   if (row < 1 || row > 15) return false;
-  if (col < 0 || col > 2) return false;
-  return true;
+  if (col < 0) return false;
+  return col <= getMaxCol(row);
 }
 
-// Can a unit move from (r1,c1) to an adjacent tile (r2,c2)?
-// Movement rules:
-// - Can move up/down within same column (any row)
-// - Can move left/right ONLY at bridge rows 4 and 8
-// - Water gaps prevent cross-column movement at all other rows
+export function getTileType(row: number, col: number): TileType {
+  if (!isTileExists(row, col)) return "water";
+  if (row === 15 || row === 4) return "greymon";
+  if (row === 8 && col === 1) return "crusher";
+  return "normal";
+}
+
+export function getAdjacentTiles(row: number, col: number): TileCoord[] {
+  const result: TileCoord[] = [];
+
+  // Forward / backward in the same lane
+  if (isTileExists(row + 1, col)) result.push({ row: row + 1, col });
+  if (isTileExists(row - 1, col)) result.push({ row: row - 1, col });
+
+  // Lateral (same row, adjacent col)
+  const maxCol = getMaxCol(row);
+  if (maxCol === 3) {
+    // 4-lane zones: free movement between all adjacent lanes
+    if (col > 0) result.push({ row, col: col - 1 });
+    if (col < 3) result.push({ row, col: col + 1 });
+  } else {
+    // 3-lane zone: lane changes only at bridge rows
+    if (row === 4 || row === 8) {
+      if (col > 0) result.push({ row, col: col - 1 });
+      if (col < 2) result.push({ row, col: col + 1 });
+    }
+  }
+
+  // Funnel transitions — outer lane (col 3) merges into col 2 at row 3↔4
+  if (row === 3 && col === 3) result.push({ row: 4, col: 2 });
+  if (row === 4 && col === 2) result.push({ row: 3, col: 3 });
+
+  // Expansion transitions — 3-lane col 2 fans out into col 3 at row 12↔13
+  if (row === 12 && col === 2) result.push({ row: 13, col: 3 });
+  if (row === 13 && col === 3) result.push({ row: 12, col: 2 });
+
+  return result;
+}
+
 export function isAdjacent(r1: number, c1: number, r2: number, c2: number): boolean {
   if (!isTileExists(r1, c1) || !isTileExists(r2, c2)) return false;
-  
-  // Same column, adjacent rows (up or down)
-  if (c1 === c2 && Math.abs(r1 - r2) === 1) return true;
-  
-  // Cross-column movement (left/right) only at bridge rows
-  if (Math.abs(c1 - c2) === 1 && r1 === r2) {
-    if (r1 === 4 || r1 === 8) return true;
-  }
-  
-  return false;
+  const adj = getAdjacentTiles(r1, c1);
+  return adj.some(t => t.row === r2 && t.col === c2);
 }
 
-// BFS pathfinding respecting impassable tiles (barriers, water gaps)
 export function findReachableTiles(
   startRow: number,
   startCol: number,
   mp: number,
-  impassableTiles: Set<string>, // "row-col" format
-  occupiedTiles: Set<string> // tiles occupied by units (can't land on enemy, but can pass through ally? Let's make occupied impassable to land on)
+  impassableTiles: Set<string>,
+  occupiedTiles: Set<string>
 ): TileCoord[] {
   const reachable: Map<string, number> = new Map();
   const queue: Array<{ row: number; col: number; stepsLeft: number }> = [];
-  
+
   queue.push({ row: startRow, col: startCol, stepsLeft: mp });
   reachable.set(`${startRow}-${startCol}`, mp);
-  
+
   while (queue.length > 0) {
     const current = queue.shift()!;
     if (current.stepsLeft === 0) continue;
-    
-    // Check all 4 possible moves
+
     const neighbors = getAdjacentTiles(current.row, current.col);
     for (const neighbor of neighbors) {
       const key = `${neighbor.row}-${neighbor.col}`;
       const newSteps = current.stepsLeft - 1;
-      
+
       if (impassableTiles.has(key)) continue;
-      
+
       if (!reachable.has(key) || reachable.get(key)! < newSteps) {
         reachable.set(key, newSteps);
         if (newSteps >= 0) {
@@ -81,8 +94,7 @@ export function findReachableTiles(
       }
     }
   }
-  
-  // Return tiles that can be landed on (not the start tile, not impassable, not occupied)
+
   const result: TileCoord[] = [];
   reachable.forEach((_, key) => {
     if (key === `${startRow}-${startCol}`) return;
@@ -91,44 +103,20 @@ export function findReachableTiles(
     const [r, c] = key.split("-").map(Number);
     result.push({ row: r, col: c });
   });
-  
+
   return result;
 }
 
-export function getAdjacentTiles(row: number, col: number): TileCoord[] {
-  const result: TileCoord[] = [];
-  
-  // Up
-  if (isTileExists(row + 1, col)) result.push({ row: row + 1, col });
-  // Down
-  if (isTileExists(row - 1, col)) result.push({ row: row - 1, col });
-  // Left/Right only at bridge rows
-  if (row === 4 || row === 8) {
-    if (isTileExists(row, col - 1)) result.push({ row, col: col - 1 });
-    if (isTileExists(row, col + 1)) result.push({ row, col: col + 1 });
-  }
-  
-  return result;
-}
-
-// Manhattan-like distance along the grid (for attack damage penalty)
-// This is the shortest path distance in terms of tiles traversed
-export function getTileDistance(
-  r1: number, c1: number,
-  r2: number, c2: number
-): number {
-  // BFS distance
+export function getTileDistance(r1: number, c1: number, r2: number, c2: number): number {
   const visited = new Set<string>();
   const queue: Array<{ row: number; col: number; dist: number }> = [];
   queue.push({ row: r1, col: c1, dist: 0 });
   visited.add(`${r1}-${c1}`);
-  
+
   while (queue.length > 0) {
     const curr = queue.shift()!;
     if (curr.row === r2 && curr.col === c2) return curr.dist;
-    
-    const neighbors = getAdjacentTiles(curr.row, curr.col);
-    for (const n of neighbors) {
+    for (const n of getAdjacentTiles(curr.row, curr.col)) {
       const key = `${n.row}-${n.col}`;
       if (!visited.has(key)) {
         visited.add(key);
@@ -136,29 +124,14 @@ export function getTileDistance(
       }
     }
   }
-  
-  return 999; // unreachable
+  return 999;
 }
 
-// Check if row is an ice behemoth row (red signs: rows 7, 8, 11)
-export function isIceBehemothRow(row: number): boolean {
-  return row === 7 || row === 8 || row === 11;
-}
-
-// Check if a unit ending their turn is adjacent to an ice behemoth sign
-// Ice behemoth signs are in rows 7, 8, 11 (cols 0 and 2 based on image)
 export function isAdjacentToIceBehemoth(row: number, col: number): boolean {
-  const hazardTiles: TileCoord[] = [
-    { row: 7, col: 0 }, { row: 7, col: 2 },
-    { row: 8, col: 0 }, { row: 8, col: 2 },
-    { row: 11, col: 0 }, { row: 11, col: 2 },
-  ];
-  
-  for (const hazard of hazardTiles) {
+  for (const hazard of ICE_BEHEMOTH_TILES) {
     if (isAdjacent(row, col, hazard.row, hazard.col)) return true;
-    if (row === hazard.row && col === hazard.col) return true; // on the sign itself
+    if (row === hazard.row && col === hazard.col) return true;
   }
-  
   return false;
 }
 

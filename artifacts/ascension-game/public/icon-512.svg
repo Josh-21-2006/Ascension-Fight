@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1a0a3a"/>
+      <stop offset="100%" stop-color="#020208"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="45%" r="45%">
+      <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="diamondGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a78bfa"/>
+      <stop offset="50%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#4c1d95"/>
+    </linearGradient>
+    <linearGradient id="swordGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e9d5ff"/>
+      <stop offset="100%" stop-color="#c4b5fd"/>
+    </linearGradient>
+  </defs>
+  <!-- Background with rounded corners for maskable -->
+  <rect width="512" height="512" rx="80" fill="url(#bg)"/>
+  <!-- Background pattern dots -->
+  <circle cx="80" cy="70" r="3" fill="white" opacity="0.2"/>
+  <circle cx="430" cy="100" r="2" fill="white" opacity="0.2"/>
+  <circle cx="60" cy="430" r="2.5" fill="white" opacity="0.2"/>
+  <circle cx="450" cy="420" r="3" fill="white" opacity="0.2"/>
+  <circle cx="140" cy="460" r="2" fill="white" opacity="0.15"/>
+  <circle cx="380" cy="50" r="2" fill="white" opacity="0.15"/>
+  <!-- Glow -->
+  <ellipse cx="256" cy="236" rx="180" ry="170" fill="url(#glow)"/>
+  <!-- Main large diamond -->
+  <polygon points="256,58 412,236 256,414 100,236" fill="url(#diamondGrad)" opacity="0.92"/>
+  <!-- Diamond stroke -->
+  <polygon points="256,58 412,236 256,414 100,236" fill="none" stroke="#c4b5fd" stroke-width="2.5" opacity="0.4"/>
+  <!-- Inner diamond -->
+  <polygon points="256,106 364,236 256,366 148,236" fill="none" stroke="#e9d5ff" stroke-width="1.5" opacity="0.3"/>
+  <!-- Core diamond -->
+  <polygon points="256,154 316,236 256,318 196,236" fill="#0d0520" opacity="0.7"/>
+  <!-- Sword blade -->
+  <rect x="248" y="162" width="16" height="110" rx="4" fill="url(#swordGrad)"/>
+  <!-- Sword crossguard -->
+  <rect x="222" y="218" width="68" height="12" rx="4" fill="#e9d5ff"/>
+  <!-- Sword pommel -->
+  <ellipse cx="256" cy="286" rx="14" ry="10" fill="#fbbf24"/>
+  <!-- Sword tip -->
+  <polygon points="248,162 264,162 256,146" fill="#e9d5ff"/>
+  <!-- Small decorative diamonds in corners -->
+  <polygon points="256,16 266,36 256,56 246,36" fill="#7c3aed" opacity="0.8"/>
+  <polygon points="256,456 266,476 256,496 246,476" fill="#7c3aed" opacity="0.8"/>
+  <polygon points="16,236 36,246 56,236 36,226" fill="#7c3aed" opacity="0.8"/>
+  <polygon points="456,236 476,246 496,236 476,226" fill="#7c3aed" opacity="0.8"/>
+  <!-- Title text -->
+  <text x="256" y="468" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="bold" fill="#a78bfa" letter-spacing="3" opacity="0.9">ASCENSION</text>
+</svg>

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { CharClass, CLASS_DEFS, Team, GameMode } from "../game/types";
+import { HowToPlayOverlay } from "./HowToPlayOverlay";
 
 interface CharacterSelectScreenProps {
   onConfirm: (toneriPicks: CharClass[], kolanPicks: CharClass[], mode: GameMode) => void;
@@ -92,6 +93,7 @@ export function CharacterSelectScreen({ onConfirm }: CharacterSelectScreenProps)
   const [toneriPicks, setToneriPicks] = useState<CharClass[]>([]);
   const [kolanPicks, setKolanPicks] = useState<CharClass[]>([]);
   const [toneriLocked, setToneriLocked] = useState(false);
+  const [showHowTo, setShowHowTo] = useState(false);
 
   const handleStart = () => {
     if (mode === "vs-ai") {
@@ -108,7 +110,10 @@ export function CharacterSelectScreen({ onConfirm }: CharacterSelectScreenProps)
     <div style={{ minHeight: "100dvh", background: "#050510", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "16px", fontFamily: "monospace" }}>
       {/* Title */}
       <div style={{ textAlign: "center", marginBottom: 20 }}>
-        <div style={{ color: "#7c3aed", fontSize: 24, fontWeight: "bold", letterSpacing: 4 }}>ASCENSION</div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+          <div style={{ color: "#7c3aed", fontSize: 24, fontWeight: "bold", letterSpacing: 4 }}>ASCENSION</div>
+          <button onClick={() => setShowHowTo(true)} style={{ background: "#1a0a3a", border: "1px solid #4c1d95", borderRadius: "50%", width: 24, height: 24, color: "#a78bfa", fontSize: 13, cursor: "pointer", fontFamily: "monospace", fontWeight: "bold", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>?</button>
+        </div>
         <div style={{ color: "#4b5563", fontSize: 11, letterSpacing: 2 }}>BATTLE OF THE GUARDIAN</div>
         <div style={{ color: "#1f2937", margin: "10px 0", fontSize: 14 }}>────────────────────────</div>
 
@@ -187,6 +192,8 @@ export function CharacterSelectScreen({ onConfirm }: CharacterSelectScreenProps)
         <span>⚔️ Warrior — Tank</span>
         <span>🔮 Mage — Power</span>
       </div>
+
+      {showHowTo && <HowToPlayOverlay onClose={() => setShowHowTo(false)} />}
     </div>
   );
 }

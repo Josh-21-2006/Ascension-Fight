@@ -65,15 +65,15 @@ export function GamePage({ toneriPicks, kolanPicks, gameMode, onRestart }: GameP
     if (state.currentTeam !== "kolan") return;
 
     if (state.phase.type === "grimoire") {
-      const timer = setTimeout(() => setState(s => aiDoGrimoire(s)), 750);
+      const timer = setTimeout(() => setState(s => aiDoGrimoire(s)), 260);
       return () => clearTimeout(timer);
     }
     if (state.phase.type === "card") {
-      const timer = setTimeout(() => setState(s => aiDoCards(s)), 600);
+      const timer = setTimeout(() => setState(s => aiDoCards(s)), 180);
       return () => clearTimeout(timer);
     }
     if (state.phase.type === "action") {
-      const timer = setTimeout(() => setState(s => aiDoAction(s)), 900);
+      const timer = setTimeout(() => setState(s => aiDoAction(s)), 320);
       return () => clearTimeout(timer);
     }
   }, [gameMode, state.currentTeam, state.phase.type, state.turn, state.pendingReactiveDefense]);

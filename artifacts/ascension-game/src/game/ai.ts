@@ -14,7 +14,7 @@ import {
 } from "./engine";
 import { getTileDistance } from "./grid";
 
-// ─── Anixia AI — plays Kolan's turn automatically ─────────────────────────────
+// ─── Anixia AI — plays Kolan's turn, human-pace ─────────────────────────────
 
 export function aiDoGrimoire(state: GameState): GameState {
   return doGrimoirePhase(state);
@@ -27,8 +27,8 @@ export function aiDoCards(state: GameState): GameState {
   for (const char of kolanChars) {
     if (char.inventory.length === 0) continue;
     st = selectCharacterForCards(st, char.id);
-    // Re-read fresh inventory after each selection
     const fresh = st.characters.find(c => c.id === char.id)!;
+    // Apply all cards (like a typical human who uses everything they drew)
     for (const card of [...fresh.inventory]) {
       st = applyCardToCharacter(st, card.id);
     }
@@ -37,68 +37,67 @@ export function aiDoCards(state: GameState): GameState {
   return startActionPhase(st);
 }
 
+function pick<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
 export function aiDoAction(state: GameState): GameState {
   const kolanChars = state.characters.filter(c => c.team === "kolan" && c.isAlive);
   const toneriChars = state.characters.filter(c => c.team === "toneri" && c.isAlive);
 
   if (kolanChars.length === 0) return state;
 
-  // ── Priority 1: Attack a Toneri unit if anyone is in range ──────────────────
-  for (const char of kolanChars) {
+  // Shuffle to avoid always acting with the same character
+  const shuffled = [...kolanChars].sort(() => Math.random() - 0.5);
+
+  for (const char of shuffled) {
     const st = selectCharacterForAction(state, char.id);
     const withTargets = showAttackTargets(st);
 
-    // Attack closest enemy
-    const reachableEnemies = toneriChars
-      .filter(tc => withTargets.attackTargets.includes(tc.id))
-      .sort((a, b) =>
-        getTileDistance(char.row, char.col, a.row, a.col) -
-        getTileDistance(char.row, char.col, b.row, b.col)
-      );
+    const reachableEnemies = toneriChars.filter(tc => withTargets.attackTargets.includes(tc.id));
 
-    if (reachableEnemies.length > 0) {
-      return attackCharacter(withTargets, reachableEnemies[0].id);
+    // ── 80% chance to attack if anyone is in range ──────────────────────────
+    if (reachableEnemies.length > 0 && Math.random() < 0.80) {
+      // Pick a random reachable enemy (not always the optimal one)
+      return attackCharacter(withTargets, pick(reachableEnemies).id);
     }
 
-    // Attack the tree if very close (within 1 step)
-    if (withTargets.attackTargets.includes("tree")) {
+    // Attack tree opportunistically if close
+    if (withTargets.attackTargets.includes("tree") && Math.random() < 0.5) {
       const treeDist = getTileDistance(char.row, char.col, state.tree.row, state.tree.col);
-      if (treeDist <= 1) {
-        return attackTree(withTargets);
-      }
+      if (treeDist <= 1) return attackTree(withTargets);
+    }
+
+    // ── Try to move ─────────────────────────────────────────────────────────
+    let stMove = selectCharacterForAction(state, char.id);
+    stMove = showMoveTiles(stMove);
+
+    if (stMove.highlightedTiles.length === 0) continue;
+
+    // 65% toward a random enemy, 35% semi-random forward movement
+    if (toneriChars.length > 0 && Math.random() < 0.65) {
+      const targetEnemy = pick(toneriChars); // random target (not always closest)
+
+      // Sort by distance, pick from the top 3 best tiles (adds imperfection)
+      const sorted = [...stMove.highlightedTiles].sort(
+        (a, b) =>
+          getTileDistance(a.row, a.col, targetEnemy.row, targetEnemy.col) -
+          getTileDistance(b.row, b.col, targetEnemy.row, targetEnemy.col)
+      );
+      const candidates = sorted.slice(0, Math.min(3, sorted.length));
+      const tile = pick(candidates);
+      return moveCharacter(stMove, tile.row, tile.col);
+    } else {
+      // Semi-random: move forward (higher row for Kolan means toward tree/Toneri)
+      const sorted = [...stMove.highlightedTiles].sort((a, b) => b.row - a.row);
+      const topHalf = sorted.slice(0, Math.max(1, Math.ceil(sorted.length / 2)));
+      const tile = pick(topHalf);
+      return moveCharacter(stMove, tile.row, tile.col);
     }
   }
 
-  // ── Priority 2: Move forward toward closest Toneri ───────────────────────────
-  // Pick the rearmost Kolan char (lowest row = furthest from action)
-  const sorted = [...kolanChars].sort((a, b) => a.row - b.row);
-
-  for (const char of sorted) {
-    let st = selectCharacterForAction(state, char.id);
-    st = showMoveTiles(st);
-
-    if (st.highlightedTiles.length === 0) continue;
-
-    // Target: closest Toneri char, or fallback to (row 8, col 1) as an aggressive mid-point
-    const bestEnemy = toneriChars.length > 0
-      ? toneriChars.reduce((best, c) =>
-          getTileDistance(char.row, char.col, c.row, c.col) <
-          getTileDistance(char.row, char.col, best.row, best.col) ? c : best
-        )
-      : { row: 8, col: 1 };
-
-    let bestTile = st.highlightedTiles[0];
-    let bestDist = Infinity;
-    for (const tile of st.highlightedTiles) {
-      const d = getTileDistance(tile.row, tile.col, bestEnemy.row, bestEnemy.col);
-      if (d < bestDist) { bestDist = d; bestTile = tile; }
-    }
-
-    return moveCharacter(st, bestTile.row, bestTile.col);
-  }
-
-  // ── Fallback: defend ─────────────────────────────────────────────────────────
-  const char = kolanChars[0];
+  // ── Fallback: defend with a random alive character ───────────────────────
+  const char = pick(kolanChars);
   const st = selectCharacterForAction(state, char.id);
   return performDefend(st, false);
 }

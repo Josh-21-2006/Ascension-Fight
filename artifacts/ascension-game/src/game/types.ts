@@ -1,4 +1,5 @@
 export type Team = "toneri" | "kolan";
+export type GameMode = "vs-player" | "vs-ai";
 export type CardType = "atk" | "def" | "mov" | "hp";
 export type ActionType = "move" | "attack" | "defend";
 export type CharClass = "scout" | "warrior" | "mage";

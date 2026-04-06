@@ -5,6 +5,7 @@ import { getTileDistance } from "../game/grid";
 interface AnixiaPanelProps {
   state: GameState;
   lastAction?: string;
+  compact?: boolean;
 }
 
 function computeMessage(state: GameState): { text: string; mood: "neutral" | "excited" | "warning" | "victory" } {
@@ -100,7 +101,7 @@ const MOOD_COLORS = {
   victory: { border: "#22c55e", text: "#4ade80", accent: "#22c55e", bg: "#001a06" },
 };
 
-export function AnixiaPanel({ state }: AnixiaPanelProps) {
+export function AnixiaPanel({ state, compact }: AnixiaPanelProps) {
   const { text, mood } = computeMessage(state);
   const colors = MOOD_COLORS[mood];
   const prevTextRef = useRef("");
@@ -128,6 +129,21 @@ export function AnixiaPanel({ state }: AnixiaPanelProps) {
     tick();
     return () => clearTimeout(timerRef.current);
   }, [text]);
+
+  // Compact: single-line strip
+  if (compact) {
+    const shortText = displayed.length > 90 ? displayed.slice(0, 90) + "…" : displayed;
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: 7, height: 20 }}>
+        <span style={{ fontSize: 14, flexShrink: 0 }}>🧿</span>
+        <span style={{ color: colors.accent, fontSize: 9, fontWeight: "bold", fontFamily: "monospace", flexShrink: 0 }}>ANIXIA:</span>
+        <span style={{ color: colors.text, fontSize: 9, fontFamily: "monospace", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", flex: 1 }}>
+          {shortText}
+        </span>
+        {typing && <span style={{ color: colors.accent, fontSize: 10, animation: "pulse 0.5s infinite alternate", flexShrink: 0 }}>●</span>}
+      </div>
+    );
+  }
 
   return (
     <div

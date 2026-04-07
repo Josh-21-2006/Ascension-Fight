@@ -384,14 +384,15 @@ export function GamePage({ toneriPicks, kolanPicks, gameMode, onRestart }: GameP
 
       {/* ── Board (full width) ── */}
       <div style={{
-        flex: 1, display: "flex", flexDirection: "column", justifyContent: "center",
-        alignItems: "center", overflow: "hidden", minHeight: 0,
-        perspective: "1100px", perspectiveOrigin: "50% 40%",
+        flex: 1, overflow: "hidden", minHeight: 0,
+        perspective: "1200px", perspectiveOrigin: "50% 38%",
+        display: "flex", alignItems: "center",
       }}>
         <div style={{
-          transform: "rotateX(36deg) rotateY(-6deg) rotateZ(1deg)",
-          transformOrigin: "center center", transformStyle: "flat",
-          filter: "drop-shadow(0 12px 20px #000000cc)",
+          width: "100%",
+          transform: "rotateX(34deg) rotateY(-5deg) rotateZ(1deg)",
+          transformOrigin: "center center",
+          filter: "drop-shadow(0 14px 24px #000000dd)",
         }}>
           <GameBoard state={state} onTileClick={handleTileClick} />
         </div>

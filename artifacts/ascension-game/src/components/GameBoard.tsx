@@ -15,13 +15,13 @@ interface GameBoardProps {
 // 3-lane zone  (rows 4-12)          : cols 0,1,2
 // Funnels at rows 3↔4 and 12↔13 visualise the lane compression/expansion.
 
-const HW = 22;          // diamond half-width (x)
-const RH = 22;          // diamond half-height (y) — keeps diamonds square
-const ROW_STEP = 52;    // x distance between adjacent rows
-const COL_STEP_3 = 80;  // y distance between lanes in 3-lane zone
-const COL_STEP_4 = 53;  // y distance between lanes in 4-lane zone (80 * 2/3)
-const LEFT_MARGIN = 44;
-const TOP_MARGIN = 18;
+const HW = 28;          // diamond half-width (x)
+const RH = 26;          // diamond half-height (y)
+const ROW_STEP = 62;    // x distance between adjacent rows
+const COL_STEP_3 = 92;  // y distance between lanes in 3-lane zone
+const COL_STEP_4 = 62;  // y distance between lanes in 4-lane zone
+const LEFT_MARGIN = 50;
+const TOP_MARGIN = 20;
 
 // Center Y is the midpoint of the 3-lane area (= ty3 of lane 1)
 const CENTER_Y = TOP_MARGIN + RH + COL_STEP_3;
@@ -323,13 +323,13 @@ export function GameBoard({ state, onTileClick }: GameBoardProps) {
                       {isActive && !isCurrentSelected && <polygon points={dPts(cx, cy, HW + 2, RH + 2)} fill="none" stroke={tc} strokeWidth={0.7} opacity={0.3} />}
                       <polygon points={dPts(cx, cy, HW * 0.86, RH * 0.86)} fill={tc} opacity={0.94} />
                       <polygon points={dPts(cx, cy, HW * 0.5, RH * 0.5)} fill={tb} opacity={0.16} />
-                      <text x={cx} y={cy - 1} textAnchor="middle" dominantBaseline="middle" fontSize="11">{icon}</text>
-                      <text x={cx} y={cy + 11} textAnchor="middle" fill="white" fontSize="6" fontFamily="monospace" fontWeight="bold">
+                      <text x={cx} y={cy - 1} textAnchor="middle" dominantBaseline="middle" fontSize="14">{icon}</text>
+                      <text x={cx} y={cy + 14} textAnchor="middle" fill="white" fontSize="7" fontFamily="monospace" fontWeight="bold">
                         {charOnTile.name.slice(0, 5)}
                       </text>
                       {/* HP bar */}
-                      <rect x={cx - HW * 0.74} y={cy + RH - 7} width={HW * 1.48} height={3} rx={1.2} fill="#030308" />
-                      <rect x={cx - HW * 0.74} y={cy + RH - 7} width={Math.max(0, HW * 1.48 * hpPct)} height={3} rx={1.2} fill={hpColor} />
+                      <rect x={cx - HW * 0.74} y={cy + RH - 6} width={HW * 1.48} height={3.5} rx={1.5} fill="#030308" />
+                      <rect x={cx - HW * 0.74} y={cy + RH - 6} width={Math.max(0, HW * 1.48 * hpPct)} height={3.5} rx={1.5} fill={hpColor} />
                     </g>
                   );
                 })()}

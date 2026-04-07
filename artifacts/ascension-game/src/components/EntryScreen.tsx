@@ -61,13 +61,13 @@ export function EntryScreen({ onBoardGame, onStoryMode }: EntryScreenProps) {
         >
           <div style={{ color: "#a78bfa", fontSize: 11, letterSpacing: 2, marginBottom: 8 }}>STORY MODE</div>
           <div style={{ color: hoverStory ? "#e5e7eb" : "#9ca3af", fontSize: 14, fontFamily: "Georgia, serif", lineHeight: 1.6, marginBottom: 12 }}>
-            Follow Aiden's path from apprentice to awakened. A cinematic text adventure.
+            Follow Kolan Inniki — orphan, cleanup boy, vessel of the Guardian. A cinematic novel adventure.
           </div>
           <div style={{
             color: "#7c3aed", fontSize: 11, display: "flex", alignItems: "center", gap: 5,
             opacity: hoverStory ? 1 : 0.5, transition: "opacity 0.2s",
           }}>
-            <span>Begin Chapter One</span>
+            <span>Begin Chapter 1</span>
             <span>→</span>
           </div>
         </button>

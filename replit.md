@@ -4,6 +4,25 @@
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
+## Ascension: Battle of the Guardian (artifacts/ascension-game)
+
+React/Vite PWA with two fully playable modes:
+
+**Board Game**: Tactical turn-based 4-3-4 diamond grid, two teams (Toneri vs Kolan), Scout/Warrior/Mage classes, AI opponent (Anixia), Earth Barriers, Ice Behemoth hazards, card-based combat. Full-width isometric board, top stats strip, bottom control panel, How to Play overlay, fullscreen support.
+
+**Story Mode**: Cinematic text adventure following Aiden's awakening. 5 scenes across Greyholm → Veilwood → Thornmount → Orb Cave → Awakening. Status panel (Rank/HP/Mind/Affinity/Condition), map progress indicator, paragraph-by-paragraph reveal, illusion-of-choice system that adjusts tone, affinity calculated from all choices. No external dependencies.
+
+Key files:
+- `src/App.tsx` — entry screen, screen routing
+- `src/components/EntryScreen.tsx` — mode select (Story / Board Game)
+- `src/pages/StoryModePage.tsx` — text adventure engine + UI
+- `src/story/storyData.ts` — all scenes, stats, tone data
+- `src/pages/GamePage.tsx` — board game with CharPip strip, full-width board
+- `src/components/GameBoard.tsx` — isometric SVG diamond grid
+- `src/game/engine.ts` — game logic
+- `src/game/ai.ts` — Anixia AI
+- `src/game/types.ts` — all shared types
+
 ## Stack
 
 - **Monorepo tool**: pnpm workspaces

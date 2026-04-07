@@ -1,0 +1,72 @@
+Add da text game section to the game, like 2 games immersed in one
+
+ASCENSION: Battle of the Guardians 
+
+The game must feel like a smooth, cinematic progression of a fantasy novel, based on a step-by-step unfolding story. The writing must be refined, concise, and natural, avoiding exaggerated or flashy phrasing.
+
+GAME REQUIREMENTS
+
+1. Entry Interface
+   Start with a clean opening screen:
+
+* Title: ASCENSION: Battle of the Guardians
+* A short, immersive description
+* A choice:
+  • Board Game (Coming Soon)
+  • Story Mode (Text Game)
+
+Selecting Story Mode must begin the game.
+
+2. Section-Based Structure
+   Design the game using sections, where each section represents a scene. Each section must include:
+
+* Status Tab
+  Show player stats such as: Name, Rank, HP, Mind, Affinity
+
+* Location Indicator
+  Clearly state the current location in a simple format
+
+* Map Progress Indicator
+  Show progression using a linear map (e.g. Aiden → Mountain → Cave → Gordon)
+
+* Game Log
+  Present the story in short, cinematic paragraphs. Avoid long blocks of text. Keep it engaging and easy to read.
+
+3. Choice System
+   Each scene must end with two choices.
+
+* Both options must appear meaningful
+* Both must lead to the same next section (illusion of choice)
+* However, slightly adjust the tone of the next scene based on the choice
+
+4. Progression System
+   Gradually update player status as the story progresses:
+
+* Unlock new titles
+* Update affinity (e.g. Light, Dark)
+* Show condition changes (e.g. Possessed, Awakened)
+
+5. Writing Style
+
+* Keep sentences clean and controlled
+* Avoid excessive punctuation or dramatic exaggeration
+* Maintain a calm, cinematic tone
+* Ensure readability on mobile screens
+
+6. Game Feel
+   The experience must feel like a hybrid of a novel and a game interface.
+   It should be visually structured, not just plain text.
+
+7. Output Format
+   Structure the final output as a ready-to-build Google Form blueprint.
+   Clearly label:
+
+* Section titles
+* Scene content
+* Questions and options
+* Navigation (which section each option leads to)
+
+8. Scope
+   Begin from the protagonist’s early life and progress through the first major turning point involving the orb encounter and awakening.
+
+Ensure the flow is smooth, engaging, and professionally structured.
